@@ -259,7 +259,9 @@ function Host(bi){
   }
   function deal(t){
     const pz=PZ[S.round],rt=R()[t];
-    let ids=shuffle(members(t,true));
+    const isBot=id=>id.startsWith('bot');
+    let ids=shuffle(members(t,true).filter(id=>!isBot(id)));   // 실제 참가자에게 먼저 단서를 나눔
+    if(!ids.length) ids=shuffle(members(t,true));
     if(!ids.length) ids=shuffle(members(t));
     if(pz.leaderOnly){
       if(!rt.leader||!ids.includes(rt.leader)) rt.leader=ids[0]||'';
@@ -279,7 +281,16 @@ function Host(bi){
     S.round=r;S.phase='play';S.endsAt=now()+ROUND_SEC*1000;
     S.rt={A:{wrong:0,tries:0,lockUntil:0,solvedAt:0,who:{},leader:'',start:now()},B:{wrong:0,tries:0,lockUntil:0,solvedAt:0,who:{},leader:'',start:now()}};
     deal('A');deal('B');
+    ['A','B'].forEach(t=>{const real=members(t).filter(id=>!id.startsWith('bot'));const bots=members(t).filter(id=>id.startsWith('bot'));
+      if(!real.length&&bots.length){const sec=45+Math.random()*75;S.rt[t].botAt=now()+sec*1000;S.rt[t].botWrongAt=Math.random()<.6?now()+sec*500:0}});
     Object.keys(S.players).forEach(sendPrivate);save();render();broadcast();
+  }
+  function botTick(){
+    ['A','B'].forEach(t=>{const rt=R()[t];if(!rt||rt.solvedAt||!rt.botAt)return;
+      const pz=PZ[S.round];const bots=members(t).filter(id=>id.startsWith('bot'));if(!bots.length)return;
+      const who=pz.leaderOnly&&rt.leader?rt.leader:bots[Math.floor(Math.random()*bots.length)];
+      if(rt.botWrongAt&&now()>=rt.botWrongAt&&now()>=rt.lockUntil){rt.botWrongAt=0;answer(who,S.players[who],pz[t].ans.slice().reverse());return}
+      if(now()>=rt.botAt&&now()>=rt.lockUntil){rt.botAt=0;answer(who,S.players[who],pz[t].ans.slice())}});
   }
   function endRound(){
     if(S.phase!=='play') return;
@@ -313,6 +324,7 @@ function Host(bi){
       renderTimer();
       ['A','B'].forEach(t=>{const el=$('lock'+t),rt=R()[t];if(el&&rt&&!rt.solvedAt){const l=(rt.lockUntil-now())/1000;el.textContent=l>0?'오답! '+Math.ceil(l)+'초 동안 입력 잠김':'';}});
     }
+    if(S.phase==='play') botTick();
     if(now()-lastB>5000) broadcast();
     if(S.phase==='lobby'&&now()%5000<500) renderLobbyTeams();
   },500);
@@ -345,9 +357,9 @@ function Host(bi){
     if(S.phase==='lobby'){
       st.innerHTML=`<section class="lobby2"><div style="display:grid;gap:18px">${HERO()}
         <div class="teams2">${['A','B'].map(t=>`<div class="team ${t}"><h2>${MASCOT[t](52)}${TEAMNAME[t]} <span class="pill" id="cnt${t}"></span></h2><div class="chips" id="ch${t}"></div></div>`).join('')}</div></div>
-        <div class="qrbox">${reachable?qrSvg(joinUrl(),8):'<div class="rule">QR을 만들 인터넷 주소가 없습니다. 위쪽 버튼으로 참가자 접속 주소를 넣어 주세요.</div>'}<div class="code">${esc(S.room)}</div><div class="url muted">${esc(joinUrl())}</div></div></section>
-      <div class="rule">휴대폰 카메라로 QR을 찍고 이름만 입력하면 팀이 자동으로 정해집니다. 이름을 누르면 상대 팀으로 옮길 수 있습니다.</div>`;
-      bar.innerHTML=`<button id="go">게임 시작 (라운드 1)</button><button class="ghost" id="mix">팀 섞기</button><button class="ghost" id="bots">테스트 인원 6명 추가</button><span class="sp"></span><button class="ghost" id="reset">새 방 만들기</button>`;
+        <div class="qrbox">${reachable?qrSvg(joinUrl(),8):'<div class="rule">QR을 만들 인터넷 주소가 없습니다. 위쪽 버튼으로 참가자 접속 주소를 넣어 주세요.</div>'}<div class="code">${esc(S.room)}</div><div class="url muted">${esc(joinUrl())}</div><a href="${esc(joinUrl())}&as=pc" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;font-weight:700">이 PC에서 참가자 화면 열기 ↗</a></div></section>
+      <div class="rule">휴대폰 카메라로 QR을 찍고 이름만 입력하면 팀이 자동으로 정해집니다. 이름을 누르면 상대 팀으로 옮길 수 있습니다. <b>혼자 미리 해 보려면</b> 아래 「체험: 가상 상대팀 넣기」를 누르고 내 폰으로 QR을 찍으세요. 가상 팀이 알아서 문제를 풉니다.</div>`;
+      bar.innerHTML=`<button id="go">게임 시작 (라운드 1)</button><button class="ghost" id="mix">팀 섞기</button><button class="ghost" id="bots">체험: 가상 상대팀 넣기</button>${Object.keys(S.players).some(id=>id.startsWith('bot'))?'<button class="ghost" id="nobots">가상 인원 빼기</button>':''}<span class="sp"></span><button class="ghost" id="reset">새 방 만들기</button>`;
       renderLobbyTeams();
     }
     else if(S.phase==='play'){
@@ -391,7 +403,7 @@ function Host(bi){
   }
   function bind(){
     const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
-    on('go',()=>{if(!Object.keys(S.players).length&&!confirmBox('참가자가 없습니다. 그래도 시작할까요?'))return;startRound(1)});
+    on('go',()=>startRound(1));
     on('next',()=>startRound(S.round+1));
     on('final',()=>{S.phase='final';save();render();broadcast()});
     on('stop',()=>endRound());
@@ -399,7 +411,10 @@ function Host(bi){
     on('redeal',()=>{deal('A');deal('B');Object.keys(S.players).forEach(sendPrivate);save();render();broadcast()});
     on('relead',()=>{['A','B'].forEach(t=>{const ids=members(t,true);if(ids.length)R()[t].leader=ids[Math.floor(Math.random()*ids.length)];deal(t)});Object.keys(S.players).forEach(sendPrivate);save();render();broadcast()});
     on('mix',()=>{const ids=shuffle(Object.keys(S.players));ids.forEach((id,i)=>S.players[id].t=i%2?'B':'A');Object.keys(S.players).forEach(sendPrivate);save();render();broadcast()});
-    on('bots',()=>{['가람','나래','다온','라희','마루','바다'].forEach(n=>{const id='bot'+rid(6);S.players[id]={n,t:smaller(),seen:now()+3600e3,clues:[]}});save();render();broadcast()});
+    on('bots',()=>{const real=t=>members(t).filter(id=>!id.startsWith('bot')).length;const tt=real('A')<=real('B')?'B':'A';
+      ['가람','나래','다온','라희'].forEach(n=>{const id='bot'+rid(6);S.players[id]={n:n+'(가상)',t:tt,seen:now()+3600e3*12,clues:[]}});
+      Object.keys(S.players).filter(id=>!id.startsWith('bot')).forEach(id=>{S.players[id].t=tt==='A'?'B':'A';sendPrivate(id)});save();render();broadcast()});
+    on('nobots',()=>{Object.keys(S.players).filter(id=>id.startsWith('bot')).forEach(id=>delete S.players[id]);save();render();broadcast()});
     on('again',()=>{S.phase='lobby';S.round=0;S.rt={};S.teams={A:{score:0,rounds:{}},B:{score:0,rounds:{}}};Object.keys(S.players).forEach(sendPrivate);save();render();broadcast()});
     on('reset',()=>{if(!confirmBox('새 방을 만들면 지금 참가자는 다시 QR로 들어와야 합니다. 계속할까요?'))return;store.set('kf_host',null);location.reload()});
     document.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const p=S.players[b.dataset.mv];if(!p)return;p.t=p.t==='A'?'B':'A';if(S.phase==='play')giveLate(b.dataset.mv);sendPrivate(b.dataset.mv);save();render();broadcast()});

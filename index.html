@@ -50,6 +50,20 @@ a{color:var(--gold)}
 .chip{padding:4px 10px;font-size:15px;min-height:0;border-width:3px;box-shadow:none;background:var(--dark);color:var(--ink)}
 .team.A .chip{color:#ffb59a}.team.B .chip{color:#a5d4ff}
 .chip.off{opacity:.4;text-decoration:line-through}
+.chip.bench{opacity:.45}
+.chip .pc{display:inline-block;margin-left:6px;padding:0 5px;background:var(--panel);color:var(--mute);font-size:12px}
+.modal{position:fixed;inset:0;background:rgba(13,14,26,.82);display:grid;place-items:center;z-index:20;padding:24px}
+.modal .win2{width:min(1200px,100%);max-height:92vh;overflow:auto;background:var(--bg);border:6px solid var(--gold);box-shadow:10px 10px 0 #000;padding:22px 26px;display:grid;gap:16px}
+.modal h2{font-size:clamp(28px,3.2vw,44px);color:var(--gold);text-shadow:4px 4px 0 var(--dark);display:flex;align-items:center;gap:14px}
+.modal h2 img{width:72px;border:4px solid var(--dark)}
+.roster{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.roster ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.roster li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--dark);padding:6px 10px;font-size:clamp(17px,1.6vw,22px)}
+.roster li span{color:var(--gold);font-size:.8em;text-align:right}
+.roster .watch{font-size:15px;color:var(--mute);margin-top:8px}
+.cd{font-size:48px;color:var(--gold);text-align:center;line-height:1}
+.ptag{background:var(--gold);color:var(--dark);padding:14px;border:4px solid var(--dark);text-align:center;font-size:20px}
+.ptag b{display:block;font-size:30px}
 .chip .role{color:var(--gold);margin-left:4px}
 .rhead{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 .rhead img{width:clamp(64px,7vw,104px);height:auto;border:4px solid var(--dark)}
@@ -166,19 +180,19 @@ const GROUPC=['#ef7d57','#ffcd75','#a7f070','#73eff7','#ff77a8','#f4f4f4'];
 const GROUPN=['주황','노랑','연두','하늘','분홍','흰색'];
 /* ===== 게임 목록 (퍼즐: 모든 단서가 있어야만 답이 하나로 정해지도록 검증함) ===== */
 const G={
- code:{t:'금고 비밀번호',type:'puzzle',kind:'code',sec:360,ic:0,task:'네 자리 비밀번호를 찾아 입력하세요.',
+ code:{t:'금고 비밀번호',size:6,type:'puzzle',kind:'code',sec:360,ic:0,task:'네 자리 비밀번호를 찾아 입력하세요.',
   A:{ans:['3','8','1','6'],clues:['둘째 자리와 셋째 자리를 더하면 9가 된다.','첫째 자리는 셋째 자리보다 크다.','넷째 자리는 짝수다.','둘째 자리는 넷째 자리보다 크다.','둘째 자리는 셋째 자리보다 7 크다.','넷째 자리는 첫째 자리보다 3 크다.']},
   B:{ans:['5','2','7','4'],clues:['첫째 자리는 홀수다.','셋째 자리는 5보다 크다.','첫째 자리와 넷째 자리를 더하면 9가 된다.','넷째 자리는 5보다 작다.','첫째 자리와 셋째 자리를 더하면 12가 된다.','둘째 자리와 셋째 자리를 더하면 9가 된다.']}},
- order:{t:'저장고 정리',type:'puzzle',kind:'order',sec:360,ic:1,task:'다섯 상자를 왼쪽부터 올바른 순서로 놓으세요.',
+ order:{t:'저장고 정리',size:6,type:'puzzle',kind:'order',sec:360,ic:1,task:'다섯 상자를 왼쪽부터 올바른 순서로 놓으세요.',
   A:{items:['콩','쌀','감자','사과','버섯'],ans:['사과','콩','쌀','버섯','감자'],clues:['콩은 쌀보다 왼쪽에 있다.','쌀은 감자보다 왼쪽에 있다.','감자는 양 끝 중 한 곳에 있다.','사과는 버섯보다 왼쪽에 있다.','감자와 쌀 사이에는 딱 한 칸이 있다.','쌀과 콩은 붙어 있다.']},
   B:{items:['배추','고추','양파','마늘','당근'],ans:['배추','고추','양파','마늘','당근'],clues:['배추는 양 끝 중 한 곳에 있다.','양파는 마늘보다 왼쪽에 있다.','고추 바로 오른쪽에 양파가 있다.','당근과 마늘은 붙어 있다.','배추는 마늘보다 왼쪽에 있다.','당근과 양파는 붙어 있지 않다.']}},
- color:{t:'신호등 암호',type:'puzzle',kind:'color',sec:360,ic:2,leaderOnly:true,task:'여섯 색 중 다섯 색을 골라 순서대로 입력하세요. 한 색은 한 번만 씁니다.',
+ color:{t:'신호등 암호',size:7,type:'puzzle',kind:'color',sec:360,ic:2,leaderOnly:true,task:'여섯 색 중 다섯 색을 골라 순서대로 입력하세요. 한 색은 한 번만 씁니다.',
   A:{items:Object.keys(COLORS),ans:['초록','빨강','파랑','노랑','보라'],clues:['초록과 파랑은 이웃하지 않는다.','주황은 쓰이지 않는다.','보라는 노랑 바로 다음이다.','보라와 파랑은 이웃하지 않는다.','노랑과 초록은 이웃하지 않는다.','초록은 보라보다 먼저다.']},
   B:{items:Object.keys(COLORS),ans:['빨강','노랑','파랑','주황','보라'],clues:['빨강과 파랑은 이웃하지 않는다.','빨강과 주황은 이웃하지 않는다.','노랑은 보라보다 먼저다.','보라와 파랑은 이웃하지 않는다.','노랑은 빨강 바로 다음이다.','노랑과 보라는 이웃하지 않는다.']}},
- drive:{t:'신호등 드라이브',type:'action',sec:240,ic:3,roles:['L','R','U','D','SIG'],task:'트럭을 깃발(시장)까지! 버튼은 한 사람에 하나. 신호등 칸은 초록불일 때만 지나갈 수 있고, 빨간불에 들어가면 마지막 신호로 되돌아갑니다.',
+ drive:{t:'신호등 드라이브',size:5,type:'action',sec:240,ic:3,roles:['L','R','U','D','SIG'],task:'트럭을 깃발(시장)까지! 버튼은 한 사람에 하나. 신호등 칸은 초록불일 때만 지나갈 수 있고, 빨간불에 들어가면 마지막 신호로 되돌아갑니다.',
   map:["S..#.....#.","##.#.###.#.","...L...#.L.",".####.##.#.",".#..L.....#",".#.##.###.#","...#..#...G"]},
- pipe:{t:'물길 잇기',type:'action',sec:240,ic:4,task:'내 색 테두리 파이프만 돌릴 수 있어요. 저수지 물을 오른쪽 논까지 이으세요. "B3 돌려 주세요"처럼 말로 부탁하세요.',W:7,H:5},
- drone:{t:'드론 배달',type:'action',sec:240,ic:5,roles:['L','R','U','D','WIND'],task:'집 세 곳에 모두 배달! 6초마다 돌풍이 불어 드론을 한 칸 밀어요. 바람 방향은 예보관 폰에만 보입니다. 나무에 부딪히면 마지막 배달 지점으로 돌아갑니다.',
+ pipe:{t:'물길 잇기',size:6,type:'action',sec:240,ic:4,task:'내 색 테두리 파이프만 돌릴 수 있어요. 저수지 물을 오른쪽 논까지 이으세요. "B3 돌려 주세요"처럼 말로 부탁하세요.',W:7,H:5},
+ drone:{t:'드론 배달',size:5,type:'action',sec:240,ic:5,roles:['L','R','U','D','WIND'],task:'집 세 곳에 모두 배달! 6초마다 돌풍이 불어 드론을 한 칸 밀어요. 바람 방향은 예보관 폰에만 보입니다. 나무에 부딪히면 마지막 배달 지점으로 돌아갑니다.',
   map:["....X....H.",".H..X..X...",".......X.X.","..XX.......","......X..H.",".X...X.....","F....X..X.."]}
 };
 const ORDER=['code','order','color','drive','pipe','drone'];
@@ -325,7 +339,7 @@ function Host(bi){
     const id=String(m.pid).slice(0,24);let p=S.players[id];
     if(m.t==='hello'||m.t==='ping'){
       const name=String(m.name||'').trim().slice(0,12)||'이름없음';
-      if(!p){p=S.players[id]={n:name,t:smaller(),seen:now(),clues:[],roles:[]};if(S.phase==='play')giveLate(id);render()}
+      if(!p){p=S.players[id]={n:name,t:smaller(),seen:now(),clues:[],roles:[],pc:Math.min(...Object.values(S.players).map(q=>q.pc||0),0)};if(S.phase==='play'||S.phase==='intro')giveLate(id);save();render()}
       p.n=name;const was=now()-p.seen>30000;p.seen=now();
       if(m.t==='hello'||was){sendPrivate(id);broadcast(true);if(was)render()}
       return;
@@ -337,7 +351,7 @@ function Host(bi){
   }
   /* --- 퍼즐 답 --- */
   function answer(id,p,ans){
-    const t=p.t,rt=RT()[t],g=GM();if(!rt||rt.solvedAt||g.type!=='puzzle')return;
+    const t=p.t,rt=RT()[t],g=GM();if(!rt||rt.solvedAt||g.type!=='puzzle'||!inRoster(t,id))return;
     if(g.leaderOnly&&rt.leader!==id)return;
     if(now()<rt.lockUntil||!Array.isArray(ans))return;
     rt.who[id]=1;
@@ -353,7 +367,7 @@ function Host(bi){
   }
   /* --- 조작 게임 --- */
   function act(id,p,m){
-    const t=p.t,rt=RT()[t],g=GM();if(!rt||rt.solvedAt||g.type!=='action')return;
+    const t=p.t,rt=RT()[t],g=GM();if(!rt||rt.solvedAt||g.type!=='action'||!inRoster(t,id))return;
     const roles=(rt.roles&&rt.roles[id])||[];const a=rt.act;
     if(now()-(rt.last[id]||0)<110)return;rt.last[id]=now();
     if(S.game==='pipe'){
@@ -387,9 +401,19 @@ function Host(bi){
       dirty=true;
     }
   }
+  /* --- 게임마다 출전 선수 뽑기: 출전 횟수가 적은 사람부터 --- */
+  function pool(t){const real=members(t,true).filter(id=>!isBot(id));return real.length?real:members(t)}
+  function pickRosters(g){
+    const sizes=['A','B'].map(t=>pool(t).length).filter(n=>n>0);
+    const k=Math.max(1,Math.min(g.size,...(sizes.length?sizes:[g.size])));
+    ['A','B'].forEach(t=>{const p=shuffle(pool(t)).sort((a,b)=>(S.players[a].pc||0)-(S.players[b].pc||0));
+      RT()[t].roster=p.slice(0,k);RT()[t].roster.forEach(id=>{if(!isBot(id))S.players[id].pc=(S.players[id].pc||0)+1})});
+  }
+  const rosterIds=t=>{const r=(RT()[t].roster||[]).filter(id=>S.players[id]&&S.players[id].t===t);const on=r.filter(id=>now()-S.players[id].seen<30000);return shuffle(on.length?on:r)};
+  const inRoster=(t,id)=>!!(RT()[t]&&RT()[t].roster&&RT()[t].roster.includes(id));
   function assignRoles(t){
     const g=GM(),rt=RT()[t];rt.roles={};
-    let ids=shuffle(members(t,true).filter(id=>!isBot(id)));if(!ids.length)ids=shuffle(members(t));
+    let ids=rosterIds(t);
     if(S.game==='pipe'){
       const n=Math.max(1,Math.min(ids.length,6));rt.act.groups=n;
       const cells=shuffle(rt.act.ty.map((_,i)=>i));rt.act.own=[];cells.forEach((k,j)=>rt.act.own[k]=j%n);
@@ -403,23 +427,26 @@ function Host(bi){
   /* --- 퍼즐 단서 나누기 --- */
   function deal(t){
     const g=GM(),rt=RT()[t];
-    let ids=shuffle(members(t,true).filter(id=>!isBot(id)));
-    if(!ids.length)ids=shuffle(members(t,true));if(!ids.length)ids=shuffle(members(t));
+    let ids=rosterIds(t);
     if(g.leaderOnly){if(!rt.leader||!ids.includes(rt.leader))rt.leader=ids[0]||'';if(ids.length>1)ids=ids.filter(x=>x!==rt.leader)}
     Object.values(S.players).filter(p=>p.t===t).forEach(p=>p.clues=[]);
     const n=g[t].clues.length;
     if(ids.length)for(let k=0;k<Math.max(n,ids.length);k++){const pid=ids[k%ids.length],c=k%n;if(!S.players[pid].clues.includes(c))S.players[pid].clues.push(c)}
   }
   function giveLate(id){
+    const p=S.players[id];p.clues=[];['A','B'].forEach(t=>{const rt=RT()[t];if(rt&&rt.roster&&rt.roster.includes(id)&&p.t!==t){rt.roster=rt.roster.filter(x=>x!==id);if(GM().type==='puzzle')deal(t);else assignRoles(t);rt.roster.forEach(sendPrivate)}});
+    return; // 늦게 온 사람은 이번 게임을 관전하고, 출전 횟수가 적으니 다음 게임에 먼저 뽑힘
+  }
+  function giveLateOld(id){
     const p=S.players[id],g=GM(),rt=RT()[p.t];if(!g||!rt)return;
     if(g.type==='puzzle'){const n=g[p.t].clues.length;p.clues=[Object.values(S.players).filter(q=>q.t===p.t).length%n]}
     else if(S.game==='pipe'){const k=Object.keys(rt.roles).length%rt.act.groups;rt.roles[id]=['G'+k]}
     else{const cnt={};g.roles.forEach(r=>cnt[r]=0);Object.values(rt.roles).flat().forEach(r=>cnt[r]++);const r=g.roles.slice().sort((a,b)=>cnt[a]-cnt[b])[0];rt.roles[id]=[r]}
   }
   function startGame(gid){
-    S.game=gid;S.phase='play';const g=G[gid];S.endsAt=now()+g.sec*1000;
-    const mk=()=>({wrong:0,lockUntil:0,solvedAt:0,who:{},leader:'',start:now(),roles:{},last:{}});
-    S.rt={A:mk(),B:mk()};
+    S.game=gid;S.phase='intro';const g=G[gid];S.introUntil=now()+20000;S.endsAt=0;
+    const mk=()=>({wrong:0,lockUntil:0,solvedAt:0,who:{},leader:'',start:now(),roles:{},last:{},roster:[]});
+    S.rt={A:mk(),B:mk()};pickRosters(g);
     if(g.type==='puzzle'){deal('A');deal('B')}
     else{
       let pipe=gid==='pipe'?makePipe(g.W,g.H):null;
@@ -428,12 +455,18 @@ function Host(bi){
         if(gid==='drone'){const [x,y]=find(g.map,'F');const houses=[];g.map.forEach((r,yy)=>[...r].forEach((ch,xx)=>{if(ch==='H')houses.push([xx,yy])}));rt.act={x,y,cx:x,cy:y,houses,del:houses.map(()=>0),crash:0,moves:0}}
         if(gid==='pipe'){rt.act=JSON.parse(JSON.stringify(pipe));rt.act.moves=0;rt.act.wet=pipeWater(rt.act).wet}
         assignRoles(t);fx[t].rx=null});
-      if(gid==='drone'){S.gustAt=now()+GUST_MS;S.gustDir=['L','R','U','D'][Math.floor(Math.random()*4)]}
     }
-    ['A','B'].forEach(t=>{const real=members(t).filter(id=>!isBot(id)),bots=members(t).filter(isBot);
-      if(!real.length&&bots.length){const sec=(g.type==='action'?50:45)+Math.random()*70;S.rt[t].botAt=now()+sec*1000;S.rt[t].botWrongAt=g.type==='puzzle'&&Math.random()<.6?now()+sec*500:0}});
     Object.keys(S.players).forEach(sendPrivate);save();render();broadcast();
   }
+  function go(){
+    if(S.phase!=='intro')return;const g=GM();S.phase='play';S.endsAt=now()+g.sec*1000;
+    ['A','B'].forEach(t=>{RT()[t].start=now();const real=members(t).filter(id=>!isBot(id)),bots=members(t).filter(isBot);
+      if(!real.length&&bots.length){const sec=(g.type==='action'?50:45)+Math.random()*70;S.rt[t].botAt=now()+sec*1000;S.rt[t].botWrongAt=g.type==='puzzle'&&Math.random()<.6?now()+sec*500:0}});
+    if(S.game==='drone'){S.gustAt=now()+GUST_MS;S.gustDir=['L','R','U','D'][Math.floor(Math.random()*4)]}
+    Object.keys(S.players).forEach(sendPrivate);save();render();broadcast();
+  }
+  function pickBack(){['A','B'].forEach(t=>((RT()[t]||{}).roster||[]).forEach(id=>{if(S.players[id]&&!isBot(id))S.players[id].pc=Math.max(0,(S.players[id].pc||1)-1)}))}
+  function reroster(){pickBack();pickRosters(GM());if(GM().type==='puzzle'){deal('A');deal('B')}else{['A','B'].forEach(assignRoles)}Object.keys(S.players).forEach(sendPrivate);save();render();broadcast()}
   function endRound(){
     if(S.phase!=='play')return;S.phase='roundEnd';
     if(!S.played.includes(S.game))S.played.push(S.game);
@@ -463,7 +496,7 @@ function Host(bi){
   function publicState(){
     const pl={};Object.entries(S.players).forEach(([id,p])=>pl[id]={n:p.n,t:p.t,on:now()-p.seen<30000?1:0});
     const rt={};
-    if(S.game&&S.rt.A)['A','B'].forEach(t=>{const x=RT()[t];const o={solved:!!x.solvedAt,wrong:x.wrong||0,lock:Math.max(0,((x.lockUntil||0)-now())/1000),leader:x.leader||'',pts:x.pts||0};
+    if(S.game&&S.rt.A)['A','B'].forEach(t=>{const x=RT()[t];const o={roster:x.roster||[],solved:!!x.solvedAt,wrong:x.wrong||0,lock:Math.max(0,((x.lockUntil||0)-now())/1000),leader:x.leader||'',pts:x.pts||0};
       if(x.act){const a=x.act;if(S.game==='pipe')o.p={ty:a.ty.join(''),ro:a.rot.join(''),ow:a.own.join(''),we:a.wet.join(''),W:a.W,H:a.H,sr:a.sr,tr:a.tr};
         else o.a={x:a.x,y:a.y,cr:a.crash,gr:Math.max(0,(a.green||0)-now())/1000,del:a.del}}
       rt[t]=o});
@@ -473,7 +506,9 @@ function Host(bi){
   }
   function broadcast(force){if(!online&&!force)return;lastB=now();dirty=false;net.pub('st',publicState(),true,0)}
   function sendPrivate(id){
-    const p=S.players[id];if(!p)return;const g=GM();let msg={game:S.game,team:p.t,clues:[],role:'member',roles:[]};
+    const p=S.players[id];if(!p)return;const g=GM();let msg={game:S.game,team:p.t,clues:[],role:'member',roles:[],play:false};
+    if(g&&S.phase!=='lobby')msg.play=inRoster(p.t,id);
+    if(g&&S.phase!=='lobby'&&!msg.play&&S.phase!=='roundEnd'){net.pub('p/'+id,msg,true,1);return}
     if(g&&S.phase!=='lobby'){
       if(g.type==='puzzle'){msg.clues=(p.clues||[]).map(i=>g[p.t].clues[i]);msg.role=g.leaderOnly?(RT()[p.t]&&RT()[p.t].leader===id?'leader':'member'):'all';msg.items=g[p.t].items||null;if(S.phase!=='play')msg.answer=g[p.t].ans}
       else msg.roles=(RT()[p.t]&&RT()[p.t].roles[id])||[];
@@ -481,6 +516,7 @@ function Host(bi){
     net.pub('p/'+id,msg,true,1);
   }
   setInterval(()=>{
+    if(S.phase==='intro'){const el=$('icd');const s=Math.ceil((S.introUntil-now())/1000);if(el)el.textContent=s>0?s:0;if(now()>=S.introUntil)go()}
     if(S.phase==='play'){
       if(now()>=S.endsAt)endRound();
       botTick();gustTick();renderTimer();
@@ -491,6 +527,9 @@ function Host(bi){
     if(now()-lastB>4000)broadcast();
   },100);
   setInterval(()=>{if(S.phase==='lobby')renderLobbyTeams();if(S.phase==='play'&&GM().type==='action')renderChips()},3000);
+  function roleText(t,id){const g=GM(),rt=RT()[t];if(!rt)return '';
+    if(g.type==='puzzle'){if(g.leaderOnly&&rt.leader===id)return '★팀장(입력)';const n=(S.players[id].clues||[]).length;return '단서 '+n+'개'}
+    const r=rt.roles[id]||[];return r.map(x=>x[0]==='G'?GROUPN[+x.slice(1)]+' 파이프':ROLE[x]).join(' · ')}
 
   /* --- 화면 --- */
   const H=$('host');H.classList.remove('hide');
@@ -500,12 +539,13 @@ function Host(bi){
   setTimeout(()=>{if(!online){netMsg='연결 안 됨 · 오른쪽 버튼으로 다른 서버 선택';renderTop()}},12000);
   function renderTop(){$('net').textContent=netMsg;$('net').style.background=online?'#38b764':'#b13e53';$('rc').textContent=S.room}
   function chips(t){
-    const g=GM(),rt=S.phase==='play'?RT()[t]:null;
+    const g=GM(),rt=(S.phase==='play'||S.phase==='intro')?RT()[t]:null;
     return members(t).map(id=>{const p=S.players[id],off=now()-p.seen>30000;
       let tag='';if(rt&&g.leaderOnly&&rt.leader===id)tag='★팀장';
       if(rt&&rt.roles&&rt.roles[id])tag=rt.roles[id].map(r=>r[0]==='G'?GROUPN[+r.slice(1)]:ROLE[r]).join(',');
       const style=rt&&rt.roles&&rt.roles[id]&&rt.roles[id][0][0]==='G'?` style="border-color:${GROUPC[+rt.roles[id][0].slice(1)]}"`:'';
-      return `<button class="chip${off?' off':''}" data-mv="${esc(id)}"${style}>${esc(p.n)}${tag?`<span class="role">${esc(tag)}</span>`:''}</button>`}).join('')||'<span class="muted">아직 없음</span>';
+      const bench=(S.phase==='play'||S.phase==='intro')&&!inRoster(t,id);
+      return `<button class="chip${off?' off':''}${bench?' bench':''}" data-mv="${esc(id)}"${style}>${esc(p.n)}${bench?'<span class="role">관전</span>':tag?`<span class="role">${esc(tag)}</span>`:''}<span class="pc" title="출전 횟수">${p.pc||0}</span></button>`}).join('')||'<span class="muted">아직 없음</span>';
   }
   function renderLobbyTeams(){['A','B'].forEach(t=>{const el=$('ch'+t);if(el){el.innerHTML=chips(t);$('cnt'+t).textContent=members(t,true).length+'명';bindChips()}})}
   function renderChips(){['A','B'].forEach(t=>{const el=$('ch'+t);if(el){el.innerHTML=chips(t);bindChips()}})}
@@ -558,6 +598,18 @@ function Host(bi){
       bar.innerHTML=`<button class="ghost" id="plus">+1분</button>${g.type==='puzzle'?'<button class="ghost" id="redeal">단서 다시 나누기</button>':'<button class="ghost" id="rerole">역할 다시 나누기</button>'}${g.leaderOnly?'<button class="ghost" id="relead">팀장 다시 뽑기</button>':''}<span class="sp"></span><button id="stop">이 게임 끝내기</button>`;
       renderTimer();if(g.type==='action'){renderActStats();startDraw()}
     }
+    else if(S.phase==='intro'){
+      const g=GM();
+      st.innerHTML=`<div class="rhead">${im('ic'+g.ic)}<h2>${esc(g.t)}</h2></div><div class="rule">${esc(g.task)}</div>
+      <section class="teams2">${['A','B'].map(t=>`<div class="team box ${t}"><h2>${im(t)}${TEAMNAME[t]}</h2><div class="chips" id="ch${t}">${chips(t)}</div></div>`).join('')}</section>
+      <div class="modal"><div class="win2"><h2>${im('ic'+g.ic)}이번 게임 출전 선수 · ${esc(g.t)}</h2>
+        <div class="roster">${['A','B'].map(t=>{const r=RT()[t].roster||[],w=members(t).filter(id=>!r.includes(id));
+          return `<div class="team box ${t}"><h2>${im(t)}${TEAMNAME[t]} <span class="pill">${r.length}명 출전</span></h2><ol>${r.map(id=>`<li>${esc(S.players[id].n)}<span>${esc(roleText(t,id))}</span></li>`).join('')}</ol>${w.length?`<div class="watch">관전·응원: ${w.map(id=>esc(S.players[id].n)).join(', ')}</div>`:''}</div>`}).join('')}</div>
+        <div class="rule">출전 선수는 폰에서 내 역할을 확인하세요. 출전 횟수가 적은 사람부터 자동으로 뽑았고, 이번에 관전하는 분은 다음 게임에 먼저 뽑힙니다.</div>
+        <div class="cd"><span id="icd">20</span>초 뒤 자동 시작</div>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><button id="go">▶ 지금 시작</button><button class="ghost" id="reroster">선수 다시 뽑기</button><button class="ghost" id="hold">자동 시작 멈춤</button></div></div></div>`;
+      bar.innerHTML=`<span class="sp"></span><button class="ghost" id="cancel">게임 취소</button>`;
+    }
     else if(S.phase==='roundEnd'){
       const g=GM();
       st.innerHTML=`<div class="rhead">${im('ic'+g.ic)}<h2>${esc(g.t)} 결과</h2></div>
@@ -579,6 +631,7 @@ function Host(bi){
       <div class="box" style="padding:6px"><table class="res"><thead><tr><th>게임</th>${['A','B'].map(t=>`<th style="color:var(--${t})">${TEAMNAME[t]}</th>`).join('')}</tr></thead><tbody>
       ${list.map(r=>`<tr><td>${esc(G[r].t)}</td>${['A','B'].map(t=>{const x=S.teams[t].rounds[r]||{};return `<td>${x.sec!=null?mmss(x.sec):'실패'} · +${x.pts||0}점</td>`}).join('')}</tr>`).join('')}
       <tr><th>총점</th><th class="score" style="margin:0">${a}</th><th class="score" style="margin:0">${b}</th></tr></tbody></table></div>
+      <div class="box" style="padding:12px 16px"><b style="color:var(--gold)">출전 횟수</b> ${['A','B'].map(t=>`<div style="margin-top:6px"><span style="color:var(--${t})">${TEAMNAME[t]}</span> · ${members(t).map(id=>esc(S.players[id].n)+' '+(S.players[id].pc||0)+'회').join(', ')}</div>`).join('')}</div>
       <div class="reflect"><h3>함께 돌아보기</h3><ol>
         <li>내 단서나 내 버튼 하나만으로 해낼 수 있었던 게임이 있었나요?</li>
         <li>가장 잘 풀린 순간, 팀은 어떻게 말하고 있었나요?</li>
@@ -588,13 +641,17 @@ function Host(bi){
     }
     bind();
   }
-  function bindChips(){document.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const id=b.dataset.mv,p=S.players[id];if(!p)return;p.t=p.t==='A'?'B':'A';if(S.phase==='play')giveLate(id);sendPrivate(id);save();render();broadcast()})}
+  function bindChips(){document.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const id=b.dataset.mv,p=S.players[id];if(!p)return;p.t=p.t==='A'?'B':'A';if(S.phase==='play'||S.phase==='intro')giveLate(id);sendPrivate(id);save();render();broadcast()})}
   function bind(){
     const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
     document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>startGame(b.dataset.g));
     on('final',()=>{S.phase='final';save();render();broadcast()});
     on('back',()=>{S.phase='roundEnd';if(!S.game){S.phase='lobby'}save();render();broadcast()});
     on('stop',()=>endRound());
+    on('go',()=>go());
+    on('reroster',()=>{S.introUntil=now()+20000;reroster()});
+    on('hold',()=>{S.introUntil=now()+3600e3;const el=$('icd');if(el)el.parentElement.textContent='자동 시작을 멈췄어요. 준비되면 「지금 시작」을 누르세요.';save()});
+    on('cancel',()=>{pickBack();S.phase=S.played.length?'roundEnd':'lobby';S.game=S.played.length?S.played[S.played.length-1]:'';Object.keys(S.players).forEach(sendPrivate);save();render();broadcast()});
     on('plus',()=>{S.endsAt+=60000;save();renderTimer();broadcast()});
     on('redeal',()=>{deal('A');deal('B');Object.keys(S.players).forEach(sendPrivate);save();render();broadcast()});
     on('rerole',()=>{['A','B'].forEach(assignRoles);Object.keys(S.players).forEach(sendPrivate);save();render();broadcast()});
@@ -605,7 +662,7 @@ function Host(bi){
       ['가람','나래','다온','라희'].forEach(n=>{S.players['bot'+rid(6)]={n:n+'(가상)',t:tt,seen:now()+3600e3*12,clues:[]}});
       Object.keys(S.players).filter(id=>!isBot(id)).forEach(id=>{S.players[id].t=tt==='A'?'B':'A';sendPrivate(id)});save();render();broadcast()});
     on('nobots',()=>{Object.keys(S.players).filter(isBot).forEach(id=>delete S.players[id]);save();render();broadcast()});
-    on('again',()=>{S.phase='lobby';S.game='';S.rt={};S.played=[];S.teams={A:{score:0,rounds:{}},B:{score:0,rounds:{}}};Object.keys(S.players).forEach(sendPrivate);save();render();broadcast()});
+    on('again',()=>{Object.values(S.players).forEach(p=>p.pc=0);S.phase='lobby';S.game='';S.rt={};S.played=[];S.teams={A:{score:0,rounds:{}},B:{score:0,rounds:{}}};Object.keys(S.players).forEach(sendPrivate);save();render();broadcast()});
     let armed=0;on('reset',()=>{if(Date.now()-armed>4000){armed=Date.now();netMsg='한 번 더 누르면 새 방을 만듭니다 (지금 참가자는 다시 들어와야 함)';renderTop();return}store.set('kf_host2',null);location.reload()});
     bindChips();
   }
@@ -689,7 +746,7 @@ function Phone(room,bi,as){
     if(!st||!st.players||!st.players[me.pid]){P.innerHTML=`<h1>${esc(me.name)}님, 입장 중…</h1><p class="muted">진행자 화면이 켜져 있어야 들어갈 수 있어요.</p><button class="ghost" id="rn">이름 바꾸기</button>`;$('rn').onclick=()=>{me.name='';store.set(MK,me);render(null,true)};return}
     const t=st.players[me.pid].t,g=G[st.game];
     // 조작 화면은 버튼을 누르는 중에 다시 그리지 않도록 상태가 바뀔 때만 다시 그림
-    const key=[t,st.phase,st.game,JSON.stringify(priv&&priv.roles),st.rt&&st.rt[t]&&st.rt[t].solved,priv&&priv.game].join('|');
+    const key=[t,st.phase,st.game,JSON.stringify(priv&&priv.roles),st.rt&&st.rt[t]&&st.rt[t].solved,priv&&priv.game,st.rt&&st.rt[t]&&(st.rt[t].roster||[]).includes(me.pid)].join('|');
     if(g&&g.type==='action'&&st.phase==='play'&&!force&&key===lastKey){updateAction(t);return}
     lastKey=key;
     const band=`<div class="teamband ${t}">${im(t)}<b>${TEAMNAME[t]}</b><span>${esc(me.name)}</span><span class="sp"></span>${st.phase==='play'?`<span class="ptimer" id="pt">${mmss(st.rem-(Date.now()-stAt)/1000)}</span>`:'<span>'+st.score[t]+'점</span>'}</div>`;
@@ -699,6 +756,14 @@ function Phone(room,bi,as){
     if(st.phase==='roundEnd'){h+=rt.solved?`<div class="done">CLEAR!</div><div class="center">${im(t,'',`style="width:120px"`)}</div>`:`<p class="center">이번 게임이 끝났어요.</p>`;
       if(priv&&priv.answer)h+=`<p class="center">정답: <b>${esc(priv.answer.join(g.kind==='code'?'':' → '))}</b></p>`;
       P.innerHTML=h+`<p class="center muted">진행자가 다음 게임을 고를 때까지 기다려 주세요.</p>`;return}
+    const playing=(rt.roster||[]).includes(me.pid),mine=priv&&priv.game===st.game?priv:null;
+    if(st.phase==='intro'){
+      if(!playing){P.innerHTML=h+`<div class="center">${im(t,'',`style="width:120px"`)}</div><div class="ptag" style="background:var(--panel);color:var(--ink)">이번 게임은 관전<b>응원 담당</b></div><p class="center">출전 횟수가 적은 사람부터 뽑았어요. 다음 게임에 먼저 뽑힙니다.</p>`;return}
+      let role='역할을 받는 중…';
+      if(mine){if(g.type==='puzzle')role=mine.role==='leader'?'★ 팀장 (답 입력 담당)':'단서 '+mine.clues.length+'개';
+        else if(mine.roles&&mine.roles.length)role=mine.roles.map(x=>x[0]==='G'?GROUPN[+x.slice(1)]+' 파이프 담당':ROLE[x]).join(' + ')}
+      P.innerHTML=h+`<div class="ptag">출전! 내 역할<b>${esc(role)}</b></div><p class="center">큰 화면에서 시작하면 이 화면이 바뀝니다.<br>${g.type==='puzzle'?'단서는 시작과 함께 보여요.':'버튼은 시작과 함께 열려요.'}</p>`;return}
+    if(!playing){P.innerHTML=h+`<div class="center">${im(t,'',`style="width:120px"`)}</div><div class="ptag" style="background:var(--panel);color:var(--ink)">관전 중<b>큰 화면을 보며 응원!</b></div><p class="center muted">이번 게임 출전 선수만 단서와 버튼을 받습니다. 다음 게임에 먼저 뽑혀요.</p>`;return}
     if(rt.solved){P.innerHTML=h+`<div class="done">CLEAR!</div><div class="center">${im(t,'',`style="width:130px"`)}</div><p class="center">상대 팀을 기다리는 중이에요.</p>`;return}
     if(g.type==='action'){P.innerHTML=h+actionUI(t,g);bindAction(t);updateAction(t);return}
     /* 퍼즐 */

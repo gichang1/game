@@ -7,6 +7,17 @@ button,input,select{font:inherit;border:0;border-radius:13px;padding:12px 16px;m
 @media(max-width:800px){.lobby,.grid{grid-template-columns:1fr}.trio{gap:4px}.trio h3{font-size:14px}.tiles{gap:6px}.card span,.card small{margin:8px 8px 0}.card small{font-size:11px}.qr{width:155px}header{margin-bottom:10px}.play h2{font-size:20px}.play canvas{max-height:56dvh}.card canvas{height:95px}}
 sup{font:900 12px system-ui;background:#caff76;color:#131b34;padding:2px 5px;border-radius:6px}.stadium{max-width:min(100%,138dvh);margin:auto}#info{text-align:center;margin:6px auto}#info .tag{font-size:18px;padding:8px 16px}.card{transition:transform .2s}.card:hover{transform:translateY(-4px)}#stats0,#stats1{margin:10px 0;font-weight:800}.trio h3{padding:10px;background:#263351;border-radius:12px;text-align:center}.trio article:first-child h3{background:#ffe170;color:#172143}#draft{font-weight:800;color:#ffda89;margin:10px 0}.play .row button{padding:11px 9px}.box{background:linear-gradient(155deg,#243559,#121e3b)}.play canvas{border:1px solid #ffffff1a}
 .street{margin-bottom:8px}.street canvas{max-height:21dvh;object-fit:cover}.play .street canvas{width:100%;max-height:19dvh}#showice{width:min(100%,110dvh);max-height:none}.grid .box:has(.street){padding:12px}.grid .box:has(.street)>canvas{max-height:43dvh;object-fit:contain}
+#setup[hidden]{display:none!important}
+body.icer{overflow:hidden;background:#091d3a;overscroll-behavior:none}
+.icer header,.icer #app>div:not(.play),.icer #app>p{display:none}
+.icer main{position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;width:100dvw;height:100dvh;padding:0;max-width:none}
+.icer .play{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+.icer #race{width:100%;height:100%;max-height:none;object-fit:contain;border:0}
+.icer #hud,.icer #info,.icer #setup{position:absolute;z-index:4;left:50%;transform:translateX(-50%);padding:4px 12px;background:#111d36dd;border-radius:14px;text-align:center}
+.icer #hud{top:7px;font-size:16px}.icer #info{bottom:15px}.icer #info:empty{display:none}
+.icer #setup{top:25%;width:min(390px,80%);padding:16px}.icer .bar{position:absolute;bottom:2px;left:5%;width:90%;margin:0;height:6px}
+@media(orientation:portrait){.icer main{width:100dvh;height:100dvw;transform:translateX(100dvw) rotate(90deg);transform-origin:top left}}
+#showice{max-height:66dvh;width:auto;max-width:100%;object-fit:contain}
 </style>
 <main><header><strong>PLAY <b>PARK</b> <sup id="mode">3D</sup></strong><span id="room"></span><small id="status">WORKSHOP &nbsp; / &nbsp; 01—05</small></header><div id="app"></div></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -18,8 +29,8 @@ const Park=(()=>{
 if(typeof window==="undefined"||!window.THREE)return null
 const T=THREE,pi=Math.PI,tau=pi*2,{sin,cos}=Math
 let gl
-try{gl=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'})}catch{return null}
-gl.shadowMap.enabled=true
+try{gl=new T.WebGLRenderer({antialias:!location.search.includes('r='),alpha:false,powerPreference:'high-performance'})}catch{return null}
+gl.shadowMap.enabled=!location.search.includes('r=')
 gl.shadowMap.type=T.PCFShadowMap
 const mats=new Map,geos=new Map,sets={},V=T.Vector3
 function mat(color){if(color.isMaterial)return color
@@ -116,7 +127,8 @@ function branch(u,len,r,angle,depth){let v=[u[0]+sin(angle)*len,u[1]+cos(angle)*
 branch([0,0,-4.8],4.8,.72,0,4);bake(p)
 a.doll=doll3(a.s);a.doll.root.position.z=-2.15;a.doll.root.scale.setScalar(1.89)
 a.runners=Array.from({length:3},()=>runner3(a.s))
-a.scan=cube(a.s,0xff4726,0,.035,0,24,.02,.12)
+a.runs=a.runners.map(({root})=>{let blood=ball(root,0x9f102a,.24,.023,-1.05,.63,.012,.79)
+let flecks=Array.from({length:7},()=>ball(root,0xb11c2c,0,0,0,.044));return {blood,flecks}})
 return a}
 function ease(x){x=clamp(x,0,1);return x*x*(3-2*x)}
 function turn(t){let i=S.plan.findIndex(x=>t<x[0]);if(i<0)return 0
@@ -126,18 +138,21 @@ function fieldView(a,p,wide,preview){
 let t=tm(),phase=preview?2:signal(t),u=preview?(preview==='demo'?ease((cos(t/960)+.27)*1.6):1):turn(t),d=a.doll
 d.hips.rotation.y=pi*(1-ease(u*.98));d.chest.rotation.y=-.29*sin(u*pi);d.head.rotation.y=pi*(ease(u*.98)-ease(u*1.28))+.29*sin(u*pi)
 d.head.rotation.x=-.07+.205*ease(u)+.065*sin(pi*u)
-let list=preview?[{seed:0,d:70},{seed:1,d:70},{seed:2,d:70}]:wide?leaders().slice(0,3):[p]
+let list=preview?[{seed:0,d:70},{seed:1,d:70},{seed:2,d:70}]:wide?runList():[p]
 let lead=list[0]?.d||0,z=2.2+12*(1-lead/100)
 if(preview)camera(a,33,[4,3.8,12],[0,4,-2])
 else if(wide)camera(a,40,[.65*sin(t/3500),4.35,z+12],[0,1.99,z-3.1])
 else camera(a,57,[.27,3.1,z+6.05],[0,2.34,z-5])
-a.scan.visible=phase===2&&!preview;a.scan.position.z=(t%1300)/1300*19
+
 a.runners.forEach(({root,body,limbs,coat},i)=>{
 let q=list[i];root.visible=!!q;if(!q)return
 coat.color.set(GROUPC[q.seed%10]);let stride=phase===0&&!q.out&&!preview&&t>=S.start&&t-q.last<430?sin(t*.018):0
 let lag=Math.min(1.72,(lead-q.d)*.12)
 root.position.set((i===0?0:i===1?-1:1)*(preview?4.35:2.4),0,z+lag)
-body.position.y=.014+Math.abs(stride)*.089;body.rotation.x=q.out?-1.45:-.08*Math.abs(stride)
+let time=q.out?Math.max(0,(t-q.shot)/1000):0,fall=ease((time-.09)/.67),{blood,flecks}=a.runs[i]
+blood.visible=time>.33;blood.scale.set(.65*ease((time-.33)/.74),.015,.68*ease((time-.33)/.74))
+flecks.forEach((m,k)=>{m.visible=time>0&&time<.67;m.position.set((rand(k)-.5)*time*1.92,Math.max(.04,.94+time*rand(k)-3.8*time*time),time*rand(k))})
+body.position.y=.014+Math.abs(stride)*.089+.29*fall;body.rotation.x=-.08*Math.abs(stride)+.18*sin(Math.min(1,time*6)*pi)-1.56*fall
 for(let {arm,leg,i} of limbs){arm.rotation.x=i*stride*.93;leg.rotation.x=-i*stride*.92}
 })}
 function penguin(p,col){
@@ -229,9 +244,9 @@ for(let k of [0,1])cube(a.finish,(i+j)%2?black:white,(i-7.5)*.61,k?3.6+j*.49:.12
 for(let i of [-1,1]){cyl(a.finish,orange,i*4.63,2,0,.124,4.2);ball(a.finish,gold,i*4.63,4.32,0,.225)}
 bake(a.finish);return a}
 function snowView(a,p,preview){
-let t=tm(),dt=host||preview||t<S.start||!active(p)?0:clamp((t-S.time)/1000,0,.23)
+let t=tm(),dt=host||p.predicted||preview||t<S.start||!active(p)?0:clamp((t-S.time)/1000,0,.23)
 let d=preview?17:p.d+dt*(p.speed||0),x=preview?0:(clamp(p.x+dt*((p.vx||0)*.67+steer*86),48,312)-180)*.03
-let at=d*.222,center=bend(at),offset=z=>preview?0:bend(at-z)-center
+let at=d*.222,center=bend(at),offset=z=>preview||host?0:bend(at-z)-center
 let U=a.water.material.uniforms;U.clock.value=(t%600000)/1000;U.origin.value=at
 let pos=a.water.geometry.attributes.position
 for(let i=0;i<=128;i++){let z=7-i*56/128,o=offset(z),dy=.052*sin((at-z)*1.4+t*.003)
@@ -240,13 +255,13 @@ pos.needsUpdate=true
 a.shore.forEach((m,i)=>{let z=7-i*3+at%3;m.position.set(offset(z),0,z)})
 let slope=(offset(-3)-offset(3))/6
 let h=a.hero.root,air=preview?0:Math.max(0,Math.min(1,((p.air||0)-dt)/1.05)),lift=sin(pi*air)
-h.scale.setScalar(preview?1:.805)
+h.scale.setScalar(preview?1:.54)
 h.position.set(x,.07+.044*sin(t/117)+lift*1.98,0)
 h.rotation.z=preview?-.14:-.227*p.v+.04*sin(t/180)
 h.rotation.x=-.042+.28*sin(air*tau)
 h.rotation.y=preview?.25:pi-Math.atan(slope)+p.v*.34+tau*ease(air)
 a.hero.tube.color.set(preview?gold:GROUPC[p.seed%10])
-let rivals=preview?[]:S.ps.filter(v=>v!==p&&v.id!==p.id&&active(v)&&v.d>d+6&&v.d<d+95).sort((l,r)=>l.d-r.d)
+let rivals=preview||host?[]:S.ps.filter(v=>v!==p&&v.id!==p.id&&active(v)&&v.d>d+6&&v.d<d+95).sort((l,r)=>l.d-r.d)
 a.other.forEach((b,i)=>{let q=rivals[i];b.root.visible=!!preview||!!q
 if(preview){b.root.scale.setScalar(1);b.root.position.set(i?2.7:-2.7,0,-.72);b.root.rotation.y=i?-.34:.24}
 else if(q){let z=(d-q.d)*.222;b.root.position.set(offset(z)+(q.x-180)*.03,.1,z);b.root.rotation.y=pi;b.root.scale.setScalar(.67);b.tube.color.set(GROUPC[q.seed%10])}})
@@ -263,9 +278,43 @@ a.wakes.forEach((m,i)=>{let v=(t/613+rand(i))%1,z=.52+v*3.88;m.position.set(x+of
 if(preview)camera(a,25,[.3,2.75,6.55],[0,1.12,0])
 else{
 let boost=p.boost>0?1:0,shake=p.hit>.86?.115*sin(t/16):0
-camera(a,60+boost*6,[x*.81-slope*2.4+shake,3.58+lift*.53,4.48],[x*.72+slope*3.2,.77+lift*.81,-4.24])
+camera(a,62+boost*5,[x*.81-slope*2.4+shake,3.58+lift*.53,4.48],[x*.72+slope*3.2,.77+lift*.81,-4.24])
 a.cam.rotateZ(-.032*slope-.043*p.v)
 }}
+function fleet(a,p){
+ if(!a.fleet){
+ a.fleet=Array.from({length:20},(_,i)=>{
+ let o=penguin(a.s,GROUPC[i%10])
+ for(let node of o.root.children){if(node.isMesh&&node.material===o.tube)node.material=mat(GROUPC[i%10])}
+ bake(o.root);return o.root})
+ }
+ let rows=leaders().concat(S.ps.filter(v=>v.rank||v.out)),L=rows.length
+ a.formation=rows
+ a.hero.root.visible=false
+ for(let m of [...a.spray,...a.wakes,...a.other.map(o=>o.root)])m.visible=false
+ for(let {b,ramp,boost} of a.rocks)b.visible=ramp.visible=boost.visible=false
+ a.finish.visible=false
+ a.fleet.forEach((o,i)=>o.visible=i<L)
+ rows.forEach((q,i)=>{
+ let o=a.fleet[q.seed],row=i<3?0:1+Math.floor((i-3)/5),j=i<3?[1,0,2][i]:(i-3)%5
+ let x=i<3?(j-1)*2.86:(j-2)*1.91,z=i<3?(i===0?1.05:.48):-row*2.58
+ x+=(q.x-180)*.0026
+ if(!o.userData.started||o.userData.rank!==i){o.userData.rank=i;o.position.set(x,0,z);o.userData.started=true}
+ o.position.x+=(x-o.position.x)*.21;o.position.z+=(z-o.position.z)*.21
+ o.position.y=.055+.064*sin(tm()/180+q.seed)+.86*sin(pi*clamp(q.air/1.05,0,1))
+ o.rotation.y=.22*q.v;o.rotation.z=-.14*q.v;o.scale.setScalar(i===0?.92:i<3?.81:.59)
+ })
+ camera(a,49,[0,10.16,7.56],[0,0,-3.16])
+}
+function fleetNames(a){
+ a.formation.forEach((q,i)=>{
+ let o=a.fleet[q.seed],[x,y]=project(a,o.position.x,o.position.y+o.scale.x*2.44,o.position.z)
+ let top=i<3,tx=q.rank?q.rank+'위 완주':q.out?'이탈':(S.wins.length+i+1)+' '+q.n.slice(0,top?7:4)
+ if(!top){let [nx,ny]=project(a,o.position.x-.59,o.position.y+.52,o.position.z);tag(a,String(S.wins.length+i+1),nx,ny,28,'#0d1836dc','#fff',15);return}
+ tag(a,tx,x,y-5,top?152:89,i===0?'#ffde67':'#102347e8',i===0?'#151d36':'#fff',top?23:15)
+ })
+}
+
 function citySet(){
 let a=set(0x9ad8de,55,100),p=a.base
 cube(p,0x376477,0,-.43,0,17.6,.71,11.6)
@@ -314,9 +363,9 @@ let cam=a.tracker??={x,z,v,t:now()},step=1-Math.exp(-clamp(now()-cam.t,0,130)/12
 cam.t=now();cam.x+=(x-cam.x)*step;cam.z+=(z-cam.z)*step
 cam.v+=Math.atan2(sin(v-cam.v),cos(v-cam.v))*step
 let dx=cos(cam.v),dz=-sin(cam.v)
-camera(a,48,[cam.x-2.49*dx+.54*dz,2.36,cam.z-2.49*dz-.54*dx],[cam.x+.64*dx,.29,cam.z+.64*dz])
+camera(a,51,[cam.x-1.93*dx+.32*dz,3.78,cam.z-1.93*dz-.32*dx],[cam.x+.64*dx,.29,cam.z+.64*dz])
 }else if(preview){camera(a,29,[6,8,8],[0,.2,0]);if(a.cam.isOrthographicCamera)a.cam=new T.PerspectiveCamera(29,a.ar,.1,150)}
-else ortho(a,17.57,.944,0,-.29)
+else ortho(a,17.57,1.27,0,-.1)
 a.packages.forEach((o,i)=>o.visible=i>=(r.cargo||0));a.car.position.set(a.tracker?.x??r.x-8,.021,a.tracker?.z??r.y-5);a.car.rotation.y=a.tracker?.v??(r.dir||0)
 a.lamps.forEach((v,i)=>v.material=mat(r.l.includes(i)?0x23ff71:0xff253c))}
 function pipeSet(){
@@ -395,7 +444,7 @@ l.shadow.mapSize.set(1024,1024);l.shadow.normalBias=.018;l.shadow.bias=-.00034
 a.s.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}})
 }
 if(g==='run')fieldView(a,data,wide,preview)
-if(g==='ice')snowView(a,data,preview)
+if(g==='ice'){snowView(a,data,preview);if(wide)fleet(a,data)}
 if(g==='drive')cityView(a,data,preview)
 if(g==='pipe')pipeView(a,data,owner,preview)
 if(g==='order')shopView(a,data,preview)
@@ -403,13 +452,12 @@ a.cam.aspect=a.ar;a.cam.updateProjectionMatrix()
 if(gl.domElement.width!==w||gl.domElement.height!==h)gl.setSize(w,h,false)
 gl.render(a.s,a.cam);c.drawImage(gl.domElement,0,0,w,h)
 if(preview)return
+if(g==='ice'&&wide){fleetNames(a);return}
 if(g==='run'){
-let t=tm(),phase=signal(t),back=phase===3
-let label=back?'돌아서는 중':phase===0?'흔들어서 달리기':phase===1?'지금 멈춰요':'정지!  움직이면 탈락'
-let col=back||phase===1?'#ffbd39':phase===2?'#ff4656':'#26ebbb'
-tag(a,label,wide?201:w/2,h*(wide?.085:.943),wide?346:268,col,'#15182e',wide?30:21)
-if(wide)leaders().slice(0,3).forEach((q,i)=>{let [x,y]=project(a,a.runners[i].root.position.x,-.53,a.runners[i].root.position.z);tag(a,(S.wins.length+i+1)+'  '+q.n.slice(0,6),x,Math.min(h-24,y),148,'#0d1836ed',GROUPC[q.seed%10],21)})
-if(data?.out){box(0,0,w,h,'#6300246e');tag(a,'탈락',w/2,.6*h,144,'#a90b36','white',36)}
+let t=tm(),line=chant(t)
+if(line)tag(a,line,w/2,h*.08,wide?475:370,'#121831dd','#fff',wide?33:24)
+if(wide)runList().forEach((q,i)=>{let [x,y]=project(a,a.runners[i].root.position.x,-.53,a.runners[i].root.position.z);tag(a,(q.out?'탈락':S.wins.length+leaders().indexOf(q)+1)+'  '+q.n.slice(0,6),x,Math.min(h-24,y),148,'#0d1836ed',GROUPC[q.seed%10],21)})
+if(data?.out){box(0,0,w,h,'#63002432');tag(a,'탈락',w/2,.26*h,144,'#a90b36','white',36)}
 }
 if(g==='ice'){
 let effect=data.hit?'충돌 · 감속':data.air?'에어 점프!':data.boost?'부스트!':''
@@ -422,6 +470,9 @@ stops.slice(data.cargo,2).forEach(([x,z],i)=>tag(a,''+(i+data.cargo+1),...projec
 lights.forEach((k,i)=>{let [x,y]=project(a,k%17-8-.26,.73,Math.floor(k/17)-5);let on=data.l.includes(i)
 oval(x,y,14,14,'#0f1731');oval(x,y,11,11,on?'#51ff90':'#ff435a');txt(i+1,x,y,15,on?'#073831':'white')})
 for(let [v,x,z] of [['S',-8,-5],['⚑',8,5]]){let q=project(a,x,.21,z);tag(a,v,...q,28,'#14223b','#ffdd57',21)}
+let [cx,cy]=project(a,data.x-8,.17,data.y-5)
+oval(cx,cy,21,21,'#0c1236');oval(cx,cy,18,18,'white');oval(cx,cy,15,15,'#ff7610')
+txt(['▶','▲','◀','▼'][(Math.round((data.dir||0)/(pi/2))+4)%4],cx,cy,18,'#0c1736')
 }
 if(g==='pipe'){for(let i=0;i<35;i++){
 let [x,y]=project(a,i%7-3,.04,Math.floor(i/7)-2)
@@ -510,8 +561,8 @@ function pipeTile(c,ox,oy,ty,r,wet,own,t){
   if(wet&&t!=null){const k=Math.floor(t/6)%8;o.forEach(d=>{const p=4+k*1.5;if(d===0)R(c,ox+15,oy+p,2,2,'#f4f4f4');if(d===2)R(c,ox+15,oy+U-p-2,2,2,'#f4f4f4');if(d===1)R(c,ox+U-p-2,oy+15,2,2,'#f4f4f4');if(d===3)R(c,ox+p,oy+15,2,2,'#f4f4f4')})}
 }
 function Net(bi,room,onMsg,onStatus){
-  const pre='playpark6/v2/'+room+'/';const b=BROKERS[bi]||BROKERS[0];
-  if(b.u==='local'){const ch=new BroadcastChannel('playpark6-'+room);ch.onmessage=e=>onMsg(e.data.t,e.data.m);setTimeout(()=>onStatus(true),0);return {pub(t,m){ch.postMessage({t,m})},sub(){}}}
+  const pre='playpark7/v2/'+room+'/';const b=BROKERS[bi]||BROKERS[0];
+  if(b.u==='local'){const ch=new BroadcastChannel('playpark7-'+room);ch.onmessage=e=>onMsg(e.data.t,e.data.m);setTimeout(()=>onStatus(true),0);return {pub(t,m){ch.postMessage({t,m})},sub(){}}}
   if(!window.mqtt){setTimeout(()=>onStatus(false,'통신 라이브러리를 못 불러왔습니다'),0);return {pub(){},sub(){}}}
   const c=mqtt.connect(b.u,{clientId:'kf_'+rid(10),keepalive:30,reconnectPeriod:2000,connectTimeout:8000,clean:true});
   const subs=new Set();
@@ -522,13 +573,13 @@ function Net(bi,room,onMsg,onStatus){
 }
 function qrSvg(text,cell){try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:cell||6,margin:12,scalable:true})}catch(e){return '<p>QR 생성 실패</p>'}}
 const G={
- order:{t:'저장고 정리',size:6,type:'puzzle',kind:'order',sec:360,ic:1,task:'두 건의 주문을 처리하세요. 팀원들의 단서를 모아 농산물을 순서대로 다섯 개 선택하고 제출하세요. 두 번째 주문은 순서가 달라집니다.',
+ order:{t:'저장고 정리',size:5,type:'puzzle',kind:'order',sec:360,ic:1,task:'두 건의 주문을 처리하세요. 팀원들의 단서를 모아 농산물을 순서대로 다섯 개 선택하고 제출하세요. 두 번째 주문은 순서가 달라집니다.',
   A:{items:['콩','쌀','감자','사과','버섯'],ans:['사과','콩','쌀','버섯','감자'],clues:['콩은 쌀보다 왼쪽에 있다.','쌀은 감자보다 왼쪽에 있다.','감자는 양 끝 중 한 곳에 있다.','사과는 버섯보다 왼쪽에 있다.','감자와 쌀 사이에는 딱 한 칸이 있다.','쌀과 콩은 붙어 있다.']},
   B:{items:['배추','고추','양파','마늘','당근'],ans:['배추','고추','양파','마늘','당근'],clues:['배추는 양 끝 중 한 곳에 있다.','양파는 마늘보다 왼쪽에 있다.','고추 바로 오른쪽에 양파가 있다.','당근과 마늘은 붙어 있다.','배추는 마늘보다 왼쪽에 있다.','당근과 양파는 붙어 있지 않다.']}},
  pipe:{t:'물길 잇기',size:6,type:'action',sec:240,ic:4,task:'내 색 파이프를 돌려 별 표시 급수소와 오른쪽 깃발에 동시에 물을 보내세요. A1처럼 좌표를 부르며 협력하세요.',W:7,H:5},
-drive:{t:'신호등 드라이브',task:'방향 담당은 ①과 ②에서 짐을 차례로 싣고 깃발까지 가세요. 스위치는 초록불 두 곳을 바꿉니다. 빨간불에 진입하면 처음부터 다시 출발합니다.',sec:300},
-ice:{t:'펭귄 튜브 레이스',task:'폰을 좌우로 기울여 급류를 타세요. 초록 화살표는 가속, 주황 점프대는 빙산 넘기! 관성으로 미끄러지니 미리 방향을 잡으세요.',sec:120},
-run:{t:'무궁화 꽃이 피었습니다',task:'술래가 등을 돌리면 폰을 가볍게 흔드세요. 노란 예고가 보이면 멈추세요. 술래가 보는 동안 움직이면 즉시 탈락합니다.',sec:120}}
+drive:{t:'신호등 드라이브',task:'방향 담당은 ①과 ②에서 짐을 차례로 싣고 깃발까지 가세요. 스위치는 초록불 두 곳을 바꿉니다. 팀당 다섯 명이 한 버튼씩 맡습니다. 빨간불에 진입하거나 건물·벽에 부딪히면 짐을 잃고 출발점으로 돌아갑니다.',sec:300},
+ice:{t:'펭귄 튜브 레이스',task:'폰을 가로로 들고 센서를 켠 뒤 좌우로 기울이세요. 초록 화살표는 가속, 주황 점프대는 빙산 넘기! 관성으로 미끄러지니 미리 방향을 잡으세요.',sec:120},
+run:{t:'무궁화 꽃이 피었습니다',task:'폰을 세로로 비스듬히 들고 센서를 켜세요. 술래가 등을 돌리면 폰 위쪽을 앞으로 기울여 달리고, 마지막 음절 전에 원래 각도로 돌아오세요. 술래가 볼 때 기울이면 탈락합니다.',sec:120}}
 const menu=['ice','run','drive','pipe','order'],solo=g=>g==='ice'||g==='run',GROUPC=['#ff885d','#70ddff','#dfff77','#ffcf55','#ff8eba','#c8a3ff','#37e7bf','#fff','#8c96ff','#f97b89']
 const pic=new Image()
 pic.src='data:image/webp;base64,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'
@@ -575,7 +626,7 @@ for(let i=0;i<8;i++)box(0,200+((i*46+p.d*2)%368),360,2,'#fff7da99')
 box(165,18,32,177,'#60362d');for(let i=0;i<7;i++)oval(26+i*51,28+rand(i)*32,56,45,'#405d46')
 doll(180,157,.89,stop);flag(195+Math.max(0,p.d-80)*12,360)
 runner(180,460-p.d*2.5,1.55-p.d*.007,GROUPC[p.seed%10],p.out||stop?0:Math.sin(p.d*2)*7)
-box(32,475,296,48,col,15);txt(p.out?'탈락': ['흔들어서 달리기','곧 돌아봐요 · 정지','움직이면 탈락!','대기'][phase],180,499,21,phase===1?'#172341':'white')
+let phrase=chant(tm());if(phrase)txt(phrase,180,499,21,'#142341')
 if(p.out){box(0,0,360,540,'#48001699');txt('✹',180,260,86,'#ffce74');txt('탈락',180,330,38)}
 }
 const cellName=(x,y)=>'ABCDEFG'[x]+(y+1)
@@ -611,31 +662,35 @@ if(g==='pipe'){at(-25,-68,1,()=>plumbing({...makePipe(7,5),n:5}));return}
 if(g==='order'){box(0,0,680,280,grad(0,280,'#853e59','#e98e51'));for(let i=0;i<5;i++)at(80+i*130,140+25*Math.sin(i*2),1,()=>{box(-56,-35,112,110,'#693a37',11);box(-52,-31,104,96,'#ecac59',9);txt(food(foods[i]),0,-13,62);txt(foods[i],0,10,18,'#452635');box(-54,24,108,32,'#ffcf76',4);txt(i+1,0,41,22,'#733f3e')});return}
 if(g==='ice'){at(0,-340,1.9,()=>ice({seed:0,x:170,d:55}));peng(115,155,1.47,'#ff7994',-.27);peng(345,192,2.78,'#ffcb38',.2);peng(548,113,1.8,'#83fbba',-.18)}
 else{box(0,0,680,280,grad(0,210,'#70c8dd','#fff3c3'));for(let i=0;i<10;i++)oval(i*78,175,68,56+rand(i)*37,'#799d62');box(0,181,680,100,'#eab773');box(310,0,58,210,'#694537');doll(340,191,1.21,true);[104,218,472,590].forEach((x,i)=>runner(x,235+i%2*34,1.7,GROUPC[i],6))}}
-let pipeAnswers=[];let S={phase:'lobby',id:rid(6),cap:clamp(+q.get('n')||12,2,20),ps:[],score:[0,0],wins:[],g:'',teams:[],events:[]},net,online=false,last=0,lastSeen={},dirty=true,stamp=0,seq=Date.now()*1000,off=0,latest=0
+let chosen='',pipeAnswers=[];let S={phase:'lobby',id:rid(6),cap:clamp(+q.get('n')||12,2,20),ps:[],score:[0,0],wins:[],g:'',teams:[],events:[]},net,online=false,last=0,lastSeen={},dirty=true,stamp=0,seq=Date.now()*1000,off=0,latest=0
 const pid=store.get('pp'+room+q.get('as'),'p'+rid(12)),me=()=>S.ps.find(p=>p.id===pid),team=t=>S.ps.filter(p=>p.t===t),tn=t=>t?'블루베리':'토마토',tm=()=>now()+off,goal=()=>S.g==='ice'?1200:100,active=p=>!p.out&&!p.rank
 store.set('pp'+room+q.get('as'),pid)
 let nick='',draft=[],lastKey='',steer=0,touch=false,motion=false,beta0=null,lastShake=0,lastInput=0,refX=null,meters=0,auto=false
+function runList(){return S.ps.filter(q=>q.out&&tm()-q.shot<1750).sort((a,b)=>b.shot-a.shot).concat(leaders()).slice(0,3)}
 function leaders(){return S.ps.filter(active).sort((a,b)=>b.d-a.d)}
+function fallbackPack(){box(0,0,1152,648,'#168bc4');leaders().concat(S.ps.filter(p=>p.rank||p.out)).forEach((p,i)=>{let x=117+i%5*228,y=96+Math.floor(i/5)*151;peng(x,y,i<3?1.4:1,GROUPC[p.seed%10]);txt(p.n,x,y+50,20)})}
 function signal(t){let k=S.plan.findIndex(v=>t<v[0]);return k>0&&S.plan[k][1]===0&&t<S.plan[k-1][0]+570?3:S.plan[k]?.[1]??2}
 function orderInfo(t){
 let r=S.teams[t],a=G.order[t?'B':'A']
 if(!r.stage)return a
 let ans=r.pick.map(i=>a.items[i])
 return {...a,ans,clues:[ans[2]+'은(는) 한가운데 놓아요.',ans[0]+' 바로 오른쪽에 '+ans[1]+'을(를) 놓아요.',ans[4]+'은(는) 양 끝 중 한 곳에 있어요.',ans[3]+'은(는) '+ans[2]+'보다 오른쪽에 있어요.',ans[0]+'은(는) '+ans[2]+'보다 왼쪽에 있어요.',ans[1]+'과(와) '+ans[3]+' 사이에는 한 칸이 있어요.']}}
+const limited=g=>g==='drive'||g==='order'
 function prepare(g){
+if(g==='drive'&&(team(0).length<5||team(1).length<5))return alert('드라이브는 두 팀에 각각 5명이 필요합니다. 연습은 정원을 10명 이상으로 설정하고 연습 선수를 채워 주세요.')
 if(!S.ps.length||(!solo(g)&&(!team(0).length||!team(1).length)))return alert('참가자를 등록하고 팀전은 양 팀에 한 명 이상 배정하세요.')
-S.g=g;S.id=rid(7);S.phase='ready';S.wins=[];S.events=[];S.plan=[];S.ps.forEach((p,i)=>Object.assign(p,{i:team(p.t).indexOf(p),seed:i,d:0,x:180,v:0,vx:0,speed:0,boost:0,air:0,hit:0,out:false,rank:0,seq:0,last:0}))
-S.teams=[0,1].map(t=>{let n=team(t).length,r={n,team:t,cargo:0,stage:0,x:0,y:0,l:[1,4],fail:0,until:0,done:0,moves:0}
+chosen='';S.g=g;S.id=rid(7);S.phase='ready';S.wins=[];S.events=[];S.plan=[];S.ps.forEach((p,i)=>Object.assign(p,{i:team(p.t).indexOf(p),bench:limited(g)&&team(p.t).indexOf(p)>=5,shot:0,ready:!!p.bot,seed:i,d:0,x:180,v:0,vx:0,speed:0,boost:0,air:0,hit:0,out:false,rank:0,seq:0,last:0}))
+S.teams=[0,1].map(t=>{let n=Math.min(limited(g)?5:10,team(t).length),r={n,team:t,cargo:0,stage:0,x:0,y:0,l:[1,4],fail:0,until:0,done:0,moves:0}
 if(g==='order'){do{r.pick=shuffle([0,1,2,3,4])}while(r.pick[0]===(t?0:3))}
 if(g==='pipe'){let p;while(!p)p=makePipe(7,5);pipeAnswers[t]=p.sol;delete p.sol;Object.assign(r,p)}
 return r})
 transition()}
-function start(){S.phase='play';S.start=now()+3500;S.end=S.start+G[S.g].sec*1000;let t=S.start
-while(t<S.end){t+=2400+Math.random()*2600;S.plan.push([t,0],[t+=800,1],[t+=1450+Math.random()*2400,2])}
+function start(){if(S.g==='run'&&typeof speechSynthesis!=='undefined'){try{let u=new SpeechSynthesisUtterance('준비');u.lang='ko-KR';speechSynthesis.speak(u)}catch{}}S.phase='play';S.start=now()+3500;S.end=S.start+G[S.g].sec*1000;let t=S.start
+while(t<S.end){t+=(t===S.start?0:570)+1850+Math.random()*2410;S.plan.push([t,0],[t+=600+Math.random()*350,1],[t+=1350+Math.random()*2100,2])}
 if(S.g!=='run')S.plan=[]
 last=S.start;transition()}
-function transition(){dirty=true;render();publish()}
-function finish(){S.phase='end';transition()}
+function transition(){dirty=true;hostFx();render();publish()}
+function finish(){if(S.g==='run'&&typeof speechSynthesis!=='undefined')speechSynthesis.cancel();S.phase='end';transition()}
 function publish(){if(!online)return;stamp=now();dirty=false;net.pub('st',{...S,time:stamp,num:++seq},false,0)}
 function up(m){if(online)net.pub('up',{...m,id:pid,n:nick,round:S.id,num:++seq},false,0)}
 function handle(t,m){
@@ -644,8 +699,8 @@ if(!host){
 if(t==='deny/'+pid){$('status').textContent='정원 초과 또는 경기 중';if($('wait'))$('wait').textContent='입장 대기 중입니다. 진행자에게 정원과 경기 상태를 확인해 주세요.';return}
 if(t==='sync/'+pid){let rtt=now()-m.sent;if(rtt>=0&&rtt<1500)off=m.time+rtt/2-now();return}
 if(t!=='st'||!nick||!Array.isArray(m.ps)||m.num<=latest)return
-if(!latest)off=m.time-now();latest=m.num;last=now();S=m
-if(me()){if(S.g==="run"&&me().out&&!auto){bang();auto=true}render()}
+if(!latest)off=m.time-now();latest=m.num;last=now();let old=S;S=m
+if(me()){cues(old,S);render()}
 return}
 if(t!=='up'||!/^p[A-Z0-9]{12}$/.test(m.id))return
 let p=S.ps.find(p=>p.id===m.id)
@@ -654,29 +709,32 @@ if(!p){
 if(S.phase!=='lobby'||S.ps.length>=S.cap){net.pub('deny/'+m.id,{});return}
 p={id:m.id,n:String(m.n).trim().slice(0,10)||'선수',t:+(team(0).length>team(1).length)};S.ps.push(p);render()}
 lastSeen[p.id]=now();net.pub('sync/'+p.id,{sent:m.sent,time:now()});dirty=true;return}
+if(p&&m.round===S.id&&solo(S.g)&&m.a==='sensor'&&['ready','play'].includes(S.phase)){p.ready=!!m.v;lastSeen[p.id]=now();dirty=true;return}
 if(!p||m.round!==S.id||S.phase!=='play'||now()<S.start||now()>=S.end||m.num<=p.seq)return
 lastSeen[p.id]=now();p.seq=m.num;act(p,m.a,m.v,m.when)}
 function act(p,a,v,when){
 let r=S.teams[p.t],g=S.g,t=now()
-if(!active(p)||r.done)return
-if(g==='ice'){if(a==='tilt'&&Number.isFinite(v)){p.v=clamp(v,-1,1);p.last=t}return}
+if(p.bench||!active(p)||r.done)return
+if(g==='ice'){if(a==='tilt'&&Number.isFinite(v)){p.ready=true;p.v=clamp(v,-1,1);p.last=t}return}
 if(g==='run'){
-if(a!=='shake'||t-p.last<105)return
+if(a!=='lean'||!Number.isFinite(v)||v<.15||t-p.last<105)return
 p.last=t;let at=Number.isFinite(when)?clamp(when,t-550,t):t,phase=signal(at)
-if(phase===2){p.out=true;S.events.unshift(p.n);dirty=true;check()}
-else if(!phase){p.d=Math.min(100,p.d+2);dirty=true;check()}
+if(phase===2){p.out=true;p.shot=t;S.events.unshift(p.n);dirty=true;check()}
+else if(!phase){p.d=Math.min(100,p.d+(v>.75?2:1));dirty=true;check()}
 return}
 if(t-p.last<85)return
 p.last=t;dirty=true
-if(g==='drive'&&Number.isInteger(v)&&v>=0&&v<=4&&v%r.n===p.i%5){
+if(g==='drive'&&Number.isInteger(v)&&v>=0&&v<=4&&v===p.i){
 if(v===4){let options=lights.map((_,i)=>i).filter(i=>!r.l.includes(i));r.l=[options[Math.floor(Math.random()*options.length)],options[Math.floor(Math.random()*options.length)]]
 if(r.l[0]===r.l[1])r.l[1]=options.find(i=>i!==r.l[0])
 let near=options.find(i=>Math.abs(lights[i]%17-r.x)+Math.abs(Math.floor(lights[i]/17)-r.y)===1)
 if(near!=null&&!r.l.includes(near)){r.miss=(r.miss||0)+1;if(r.miss>=3){r.l[0]=near;r.miss=0}}else r.miss=0
 return}
 let x=r.x+dirs[v][0],y=r.y+dirs[v][1],ch=map[y]?.[x]
-if(!ch||ch==='#'||ch==='G'&&r.cargo<2)return
-if(ch==='L'&&!r.l.includes(lights.indexOf(y*17+x))){r.x=r.y=r.dir=0;r.fail++;r.until=t+1700;return}
+if(t<(r.freeze||0))return
+if(!ch||ch==='#'||(ch==='L'&&!r.l.includes(lights.indexOf(y*17+x)))){
+r.reason=ch==='L'?'신호 위반':ch==='#'?'건물 충돌':'도로 이탈';r.x=r.y=r.dir=r.cargo=r.miss=0;r.fail++;r.until=t+1750;r.freeze=t+500;return}
+if(ch==='G'&&r.cargo<2)return
 r.dir=[Math.PI,0,Math.PI/2,-Math.PI/2][v];r.x=x;r.y=y;r.moves++
 if(r.cargo<2&&x===stops[r.cargo][0]&&y===stops[r.cargo][1])r.cargo++
 if(ch==='G'&&r.cargo===2)solve(p)
@@ -687,7 +745,7 @@ if(JSON.stringify(v)===JSON.stringify(orderInfo(p.t).ans)){if(!r.stage){r.stage=
 function solve(p){let r=S.teams[p.t];r.done=S.teams[1-p.t].done?2:3;r.by=p.n;S.score[p.t]+=r.done;if(S.teams[1-p.t].done)finish();else transition()}
 function check(){let a=leaders()
 for(let p of a){if(p.d<goal()||S.wins.length===3)break;p.rank=S.wins.push(p.n);dirty=true}
-if(S.wins.length>=3||!S.ps.some(active))finish()}
+if(S.wins.length>=3||(!S.ps.some(active)&&!S.ps.some(p=>p.shot&&now()-p.shot<1900)))finish()}
 function advance(p,dt){
 let i=Math.floor(p.d/44)+1,d=p.d,tx=obstacle(p.seed,i)
 if(p.bot){let target=i%4===0&&d<i*44-22?tx:i%4===2&&d<i*44-22?(tx>180?119:241):tx<180?259:101;p.v=clamp((target-p.x)/62,-1,1)}
@@ -704,7 +762,7 @@ if(d<i*44-22&&p.d>=i*44-22){
 if(i%4===0&&Math.abs(p.x-tx)<44){p.air=1.05;p.hit=0}
 if(i%4===2&&Math.abs(p.x-(tx>180?118.67:241.33))<40)p.boost=2.55}
 if(p.d>=44*i&&p.air<.08&&Math.abs(p.x-tx)<50){p.hit=1.13;p.boost=0;p.speed=6;p.vx=p.x>tx?122:-122}}
-function tick(){let t=now()
+function tick(){let t=now();hostFx()
 if(S.phase==='lobby'){let keep=S.ps.filter(p=>p.bot||t-lastSeen[p.id]<22000);if(keep.length!==S.ps.length){S.ps=keep;transition()}}
 if(S.phase==='play'&&t>=S.start){
 if(t>=S.end)return finish()
@@ -712,140 +770,270 @@ let dt=Math.min(180,t-last)/1000;last=t
 for(let p of S.ps){if(!active(p))continue
 if(S.g==='ice'){
 if(!p.bot&&t-lastSeen[p.id]>4500){if(t-lastSeen[p.id]>25000)p.out=true;continue}
+if(!p.bot&&(!p.ready||!p.last||t-p.last>2200)){p.speed=0;continue}
 if(t-p.last>680)p.v=0
 advance(p,dt)
 dirty=true
-}else if(p.bot&&S.g==='run'&&signal(t)===0&&t-p.last>195+rand(p.seed)*170)act(p,'shake')
+}else if(p.bot&&S.g==='run'&&signal(t)===0&&t-p.last>195+rand(p.seed)*170)act(p,'lean',1,t)
 else if(p.bot&&!solo(S.g)&&t-p.last>(q.has('demo')?260:1300))botAct(p)
 if(S.phase!=='play')break}
 if(S.phase==='play'&&solo(S.g))check()}
-if(t-stamp>(dirty?100:1300))publish()}
+if(t-stamp>(dirty?(S.g==='ice'?75:98):1300))publish()}
 const stops=[[9,2],[3,10],[16,10]];function route(x,y,target=2){let a=[[x,y,[]]],seen=new Set
 for(let [u,v,path] of a){let k=v*17+u;if(seen.has(k))continue;seen.add(k);if(u===stops[target][0]&&v===stops[target][1])return path
 dirs.forEach(([dx,dy],i)=>{let ch=map[v+dy]?.[u+dx];if(ch&&ch!=='#')a.push([u+dx,v+dy,[...path,i]])})}}
-function botAct(p){let r=S.teams[p.t];if(r.done)return
+function botAct(p){let r=S.teams[p.t];if(p.bench||r.done)return
 if(S.g==='drive'){let v=route(r.x,r.y,r.cargo)[0],x=r.x+dirs[v][0],y=r.y+dirs[v][1]
 if(map[y][x]==='L'&&!r.l.includes(lights.indexOf(y*17+x)))v=4
-if(v%r.n===p.i%5)act(p,'move',v)}
+if(v===p.i)act(p,'move',v)}
 if(S.g==='order'&&now()-S.start>(q.has('demo')?6700:30000)*(1+r.stage)+p.t*4000)act(p,'answer',orderInfo(p.t).ans)
 if(S.g==='pipe'){let v=pipeAnswers[p.t].findIndex((s,i)=>s>=0&&i%r.n===p.i&&s!==r.rot[i]);if(v>=0)act(p,'rotate',v);else p.last=now()}}
 const link=()=>location.href.split('?')[0]+'?r='+room+'&b='+bi
-const tags=t=>team(t).map(p=>S.phase==='lobby'?btn(esc(p.n),'swap'+p.id,'tag'):'<span class="tag">'+esc(p.n)+' '+role(p)+'</span>').join('')
-function role(p){let n=S.teams[p.t].n
-return S.g==='drive'?roles.filter((_,i)=>i%n===p.i%5).join(' '):S.g==='pipe'?'<b style="color:'+GROUPC[p.i]+'">■ '+(p.i+1)+'</b>':'단서 '+(p.i%6+1)}
+const tags=t=>team(t).slice().sort((a,b)=>S.phase==='lobby'?0:a.i-b.i).map(p=>S.phase==='lobby'?btn(esc(p.n),'swap'+p.id,'tag') :limited(S.g)&&S.phase==='ready'?btn(esc(p.n)+' '+role(p),'slot'+p.id,'tag '+(p.bench?'':'cta')):'<span class="tag">'+esc(p.n)+' '+role(p)+'</span>').join('')
+function role(p){if(p.bench)return '관전';let n=S.teams[p.t].n
+return S.g==='drive'?roles[p.i]:S.g==='pipe'?'<b style="color:'+GROUPC[p.i]+'">■ '+(p.i+1)+'</b>':'단서 '+(p.i%6+1)}
 function score(){return [0,1].map(t=>'<span style="color:'+(t?'#77dfff':'#ff9576')+'">'+tn(t)+' '+S.score[t]+'점</span>').join('　')}
 function podium(){return S.wins.map((n,i)=>'<span class="tag">'+['🥇','🥈','🥉'][i]+' '+esc(n)+'</span>').join('')}
-function lobby(){app.innerHTML='<div class="lobby"><aside class="box"><b>JOIN　/　'+room+'</b><h2>참가자 '+S.ps.length+' / '+S.cap+'</h2>'+(bi===3?'<p>같은 브라우저에서만 연습할 수 있어요.</p>':'<div class="qr">'+qrSvg(link())+'</div><small><a href="'+link()+'" target="_blank">참가 링크 복사 (우클릭)</a></small><br>')+'<a target="_blank" href="'+link()+'&as='+rid(4)+'">테스트 폰 열기 ↗</a><p>'+score()+'</p>'+[0,1].map(t=>'<h3>'+tn(t)+'팀 · '+team(t).length+'</h3>'+tags(t)).join('<br><br>')+'<p>이름을 누르면 팀이 바뀝니다.</p><div class="row">'+btn('−','minus')+S.cap+'명'+btn('+','plus')+'</div><br>'+btn(S.ps.some(p=>p.bot)?'연습 선수 제거':'연습 선수 채우기','bots','full')+btn('새 방 만들기','reset','full')+'</aside><div><h1>오늘의 경기</h1><p>플레이할 종목을 선택한 뒤 참가자와 조작 방법을 확인하세요.</p><div class="tiles">'+menu.map((g,i)=>btn(cv('cover'+i,680,280)+'<small>0'+(i+1)+'　/　'+(solo(g)?'개인전 · TOP 3':'팀 대결 · '+G[g].sec/60+'분')+'</small><span>'+G[g].t+'</span>','game'+g,'card')).join('')+'</div></div></div>'
+function lobby(){app.innerHTML='<div class="lobby"><aside class="box"><b>JOIN　/　'+room+'</b><h2>참가자 '+S.ps.length+' / '+S.cap+'</h2>'+(bi===3?'<p>같은 브라우저에서만 연습할 수 있어요.</p>':'<div class="qr">'+qrSvg(link())+'</div><small><a href="'+link()+'" target="_blank">참가 링크 복사 (우클릭)</a></small><br>')+'<div id="nethelp" class="warning" style="display:none">서버 연결 대기 중 · 연결이 안 되면 <a href="https://gichang1.github.io/game/" target="_blank">웹에서 새 방 열기</a></div><a target="_blank" href="'+link()+'&as='+rid(4)+'">테스트 폰 열기 ↗</a><p>'+score()+'</p>'+[0,1].map(t=>'<h3>'+tn(t)+'팀 · '+team(t).length+'</h3>'+tags(t)).join('<br><br>')+'<p>이름을 누르면 팀이 바뀝니다.</p><div class="row">'+btn('−','minus')+S.cap+'명'+btn('+','plus')+'</div><br>'+btn(S.ps.some(p=>p.bot)?'연습 선수 제거':'연습 선수 채우기','bots','full')+btn('새 방 만들기','reset','full')+'</aside><div><h1>오늘의 경기</h1><p>플레이할 종목을 선택한 뒤 참가자와 조작 방법을 확인하세요.</p><div class="tiles">'+menu.map((g,i)=>btn(cv('cover'+i,680,280)+'<small>0'+(i+1)+'　/　'+(solo(g)?'개인전 · TOP 3':'팀 대결 · '+G[g].sec/60+'분')+'</small><span>'+G[g].t+'</span>','game'+g,'card')).join('')+'</div></div></div>'
 menu.forEach((g,i)=>cover('cover'+i,g))}
 function render(){
-let g=S.g,p=me(),sg=solo(g),key=[S.id,S.phase,S.teams.map(r=>r.done+'-'+r.stage),p?.rank,p?.out].join('/')
+let g=S.g,p=me(),sg=solo(g),key=[S.id,S.phase,S.teams.map(r=>r.done+'-'+r.stage),p?.i,p?.rank,p?.out].join('/')
 if(!host&&key===lastKey&&S.phase!=='lobby')return
 if(!host&&S.phase==='lobby'&&lastKey===key+p.t)return
-lastKey=key+(S.phase==='lobby'&&!host?p.t:'');draft=[];steer=0;touch=false;beta0=null;auto=!!p?.out
+lastKey=key+(S.phase==='lobby'&&!host?p.t:'');draft=[]
+if(!host&&typeof document.body!=='undefined'){
+if(g==='ice'&&S.phase==='play'&&motion)land()
+document.body.classList.toggle('icer',g==='ice'&&S.phase==='play')
+if(g!=='ice'||!['play','ready'].includes(S.phase)){try{screen.orientation.unlock();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch{}}
+if(S.phase==='ready'){resetCal();if(g==='ice'&&motion)land()}
+}
 if(S.phase==='lobby'){if(host)return lobby()
-app.innerHTML='<div class="narrow box"><b>CHECK IN　/　'+room+'</b><h2>'+esc(p.n)+' 님, 입장 완료!</h2><h3>'+tn(p.t)+'팀</h3><p id="count"></p><p>진행자가 종목을 고르고 있습니다. 이 화면을 켜 두세요.</p>'+sensor()+'</div>';return}
+app.innerHTML='<div class="narrow box"><b>CHECK IN　/　'+room+'</b><h2>'+esc(p.n)+' 님, 입장 완료!</h2><h3>'+tn(p.t)+'팀</h3><p id="count"></p><p>진행자가 종목을 고르고 있습니다. 이 화면을 켜 두세요.</p></div>';return}
 let head='<div class="row space"><h2>'+G[g].t+'</h2><div id="timer"></div>'+(host?btn(S.phase==='play'?'경기 종료':'대기실','back'):'')+'</div>'
 let title=host?'':('<p>'+esc(p.n)+'　/　'+(sg?'선수 '+(p.seed+1):tn(p.t)+'팀 · '+role(p))+'</p>')
 let h=head+title
 if(S.phase==='ready'){
-h+='<section class="box narrow">'+cv('intro',680,280)+'<br><h2>'+(host?S.ps.length+'명 준비':'조작 안내')+'</h2><p>'+G[g].task+'</p>'+(host?btn('경기 시작　▶','start','full cta'):sg?sensor()+'<p id="meter"></p>':'')+'</section>'
+h+='<section class="box narrow">'+cv('intro',680,280)+'<br><h2>'+(host?S.ps.filter(v=>!v.bench).length+'명 준비':'조작 안내')+'</h2><p>'+G[g].task+'</p>'+(host?btn('경기 시작　▶','start','full cta'):sg?sensor()+'<p id="meter"></p>':'')+'</section>'
+if(sg&&host)h+='<div class="narrow" style="text-align:center;margin:12px auto" id="devices"></div>'
+if(limited(g)&&host)h+='<p id="choose">팀별 5명까지 참가합니다. 같은 팀에서 이름 두 개를 차례로 누르면 역할이나 관전 순서를 바꿉니다.</p>'
 if(!sg&&host)h+='<br><div class="grid">'+[0,1].map(t=>'<div class="box">'+tn(t)+'팀<br>'+tags(t)+'</div>').join('')+'</div>'
 app.innerHTML=h;cover('intro',g);return}
 if(S.phase==='end'){
 h+='<section class="narrow box"><b>RESULTS　/　경기 종료</b>'+(sg?'<h2>최종 순위</h2>'+(S.wins.map((n,i)=>'<div class="score">'+['🥇','🥈','🥉'][i]+' '+esc(n)+'</div>').join('')||'<p>완주자가 없습니다.</p>')+'<p>완주 '+S.wins.length+'명 · 탈락 '+S.ps.filter(p=>p.out).length+'명</p>': '<h2>'+score()+'</h2>'+S.teams.map((r,i)=>'<p>'+tn(i)+'팀　+'+r.done+'점　'+esc(r.by||'미완료')+(g==='order'?'<br>'+orderInfo(i).ans.join(' → '):'')+'</p>').join(''))+(host?btn('한 번 더','game'+g,'full cta'):sg?'<h3>'+(p.rank?p.rank+'위':p.out?'탈락':'미완주')+'</h3>':'')+'</section>'
 app.innerHTML=h;return}
+if(!host&&p.bench){app.innerHTML=h+'<div class="narrow box"><h2>관전 중</h2><p>이번 경기는 팀당 최대 5명입니다. 진행자 화면에서 팀을 응원해 주세요.</p>'+score()+'</div>';return}
 if(sg){
-if(host&&g==='ice'&&Park&&q.has('demo'))h+='<div id="hud"></div><div class="play">'+cv('showice',1120,680)+'</div><div id="info"></div>'
+if(host&&g==='ice')h+='<div id="hud"></div><div class="play">'+cv('showice',1152,648)+'</div><div id="info"></div>'
 else if(host&&g==='run'&&Park)h+='<div id="hud"></div><div class="stadium">'+cv('stadium',1280,640)+'</div><div id="info"></div>'
 else if(host)h+='<div id="hud"></div><div class="trio">'+[0,1,2].map(i=>'<article><h3 id="name'+i+'"></h3>'+cv('race'+i,Park?480:360,Park?720:540)+'</article>').join('')+'</div><div id="info"></div>'
-else h+='<div class="play narrow"><div id="hud"></div>'+cv('race',Park?480:360,Park?720:540)+'<div class="bar"><div id="progress"></div></div><div class="row">'+(g==='ice'?btn('◀ 왼쪽','left')+btn('오른쪽 ▶','right'):btn('흔들기 대신 탭','tap','cta'))+'</div>'+sensor()+'<small id="info"></small></div>'
+else h+='<div class="play narrow"><div id="hud"></div>'+cv('race',g==='ice'?832:Park?480:360,g==='ice'?468:Park?720:540)+'<div class="bar"><div id="progress"></div></div>'+sensor()+'<small id="info"></small></div>'
 }else if(host)h+='<p>'+score()+'　'+G[g].task+'</p><div class="grid">'+[0,1].map(t=>'<div class="box"><h3>'+tn(t)+'팀</h3>'+board(t)+'<div id="stats'+t+'"></div>'+tags(t)+'</div>').join('')+'</div>'
 else h+='<div class="play narrow">'+(S.teams[p.t].done?'<h2>성공! +'+S.teams[p.t].done+'점</h2>':board(p.t)+'<div id="stats'+p.t+'"></div>'+controls(p))+'</div>'
 app.innerHTML=h
 if(!host&&g==='order'&&$('board'+p.t))$('board'+p.t).onpointerdown=e=>{let box=e.target.getBoundingClientRect(),idx=Math.floor(((e.clientX-box.left)/box.width-.5)*5.32+2.5),items=orderInfo(p.t).items,order=draft.concat(items.filter(x=>!draft.includes(x)));if(idx>=0&&idx<5){if(idx<draft.length)draft.splice(idx,1);else draft.push(order[idx])}}
 if(!host&&g==='pipe'&&$('board'+p.t))$('board'+p.t).onpointerdown=e=>{let b=e.target.getBoundingClientRect(),x=Math.floor(((e.clientX-b.left)*8/b.width)-.5),y=Math.floor((e.clientY-b.top)*5/b.height);if(Park)y=Math.floor(((e.clientY-b.top)/b.height-.5)*5/Math.sin(1.227)+2.55);if(x>=0&&x<7&&y>=0&&y<5)up({a:'rotate',v:x+7*y})}
-if(!host&&g==='ice')document.querySelectorAll('[data-a=left],[data-a=right],#race').forEach(el=>{el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);touch=true;steer=el.id?((e.clientX-el.getBoundingClientRect().left)<el.clientWidth/2?-1:1):el.dataset.a==='left'?-1:1};el.onlostpointercapture=()=>{touch=false;steer=0}})
 }
 function board(t){let street=S.g==='drive'&&Park?'<div class="street">'+cv('street'+t,640,218)+'</div>':''
 return street+(S.g==='order'?(Park?cv('board'+t,1000,370):'')+(host?'<div id="tries'+t+'"></div>':'<div id="draft" class="order"></div>'):cv('board'+t,...(S.g==='pipe'?[768,480]:[680,440])))}
 function controls(p){let n=S.teams[p.t].n
-if(S.g==='drive')return '<div class="row">'+roles.map((s,i)=>i%n===p.i%5?btn(s,'move'+i,'cta'):'').join('')+'</div>'
+if(S.g==='drive')return '<div class="row">'+roles.map((s,i)=>i===p.i?btn(s,'move'+i,'cta'):'').join('')+'</div>'
 if(S.g==='pipe')return '<p>자신의 밝은 칸을 탭하면 시계 방향으로 회전합니다.</p>'
 let a=orderInfo(p.t);return '<p>'+a.clues.filter((_,i)=>i%n===p.i%6).join('<br>')+'</p><div class="order">'+a.items.map((s,i)=>btn('<span>'+food(s)+'</span>'+s,'item'+i)).join('')+'</div><br><div class="row">'+btn('한 칸 취소','undo')+btn('정답 제출','answer','cta')+'</div>'}
-function sensor(){return btn(motion?'센서 켜짐 · 터치로 변경':'기울기·흔들기 센서 켜기','sensor','full')+'<small id="sense">'+(motion?'폰을 편하게 들고 기준을 잡으세요.':'센서 없이 화면 버튼으로도 참여할 수 있어요.')+'</small>'}
-let sound
-function bang(){try{let a=sound,b=a.createBuffer(1,a.sampleRate*.24,a.sampleRate),data=b.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*.5*Math.exp(-i*6/data.length);let s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start()}catch{}}
-let got=0,prior=null
-async function permission(el){if(motion){motion=false;steer=0}else{
-try{let types=[window.DeviceMotionEvent,window.DeviceOrientationEvent].filter(Boolean)
-if(!types.length||!isSecureContext)throw Error()
-let ok=await Promise.all(types.map(d=>d.requestPermission?d.requestPermission():'granted'))
-if(!ok.includes('granted'))throw Error()
-motion=true;beta0=null;got=0;prior=null
-setTimeout(()=>{if(!got&&$('sense'))$('sense').textContent='센서 입력 없음 · 화면 버튼을 사용하세요.'},2200)
-}catch{if($('sense'))$('sense').textContent='권한을 확인하거나 터치로 플레이하세요.';return}}
-el.textContent=motion?'센서 켜짐 · 터치로 변경':'기울기·흔들기 센서 켜기'
-if($('sense'))$('sense').textContent=motion?'기울기 기준 설정 중':'터치 모드'}
-function shake(){if(!host&&S.phase==='play'&&S.g==='run'&&tm()>=S.start&&now()-lastShake>=145&&me()&&active(me())){lastShake=now();up({a:'shake',when:tm()})}}
-addEventListener('deviceorientation',e=>{if(!motion||touch||e.gamma==null)return
-let v=e.gamma;if(beta0==null)beta0=v;steer=clamp((v-beta0)/23,-1,1);if(Math.abs(steer)<.12)steer=0;got=now()})
-addEventListener('devicemotion',e=>{if(!motion)return
-let a=e.acceleration?.x!=null?e.acceleration:e.accelerationIncludingGravity;if(a?.x==null)return
-let v=[a.x,a.y,a.z];got=now();meters=e.acceleration?.x!=null?Math.hypot(...v):prior?Math.hypot(...v.map((x,i)=>x-prior[i])):0;prior=v
-if(meters>5.5)shake()})
+let sensorReport=0,reportKey='',sound,got=0,neutral=null,raw=null,axis=null,calTime=0,cal=[],mobileView=null,lastFx={},lastWord='',roundSound='',prevEvent=0,tiltHeld=0,lastAngle=0
+function unlock(){try{sound??=new AudioContext();if(sound.state==='suspended')sound.resume()}catch{}}
+function fx(name){
+ if(!sound||sound.state!=='running')return
+ let time=now();if(time-(lastFx[name]||0)<105)return;lastFx[name]=time
+ const [length,low,high,volume]=({start:[.32,300,1800,.18],finish:[.72,130,4400,.25],hit:[.36,940,62,.35],shot:[.42,6500,90,.56],ice:[.36,290,3900,.16],tap:[.075,1350,240,.13],step:[.14,680,88,.15],pipe:[.25,240,1550,.21],box:[.17,860,175,.25]})[name]||[.09,1300,600,.1]
+ let a=sound,b=a.createBuffer(1,Math.ceil(a.sampleRate*length),a.sampleRate),data=b.getChannelData(0)
+ for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+ let s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime;s.buffer=b;f.type=name==='shot'?'lowpass':'bandpass';f.frequency.setValueAtTime(low,t);f.frequency.exponentialRampToValueAtTime(high,t+length);g.gain.setValueAtTime(volume,t);g.gain.exponentialRampToValueAtTime(.001,t+length)
+ s.connect(f).connect(g).connect(a.destination);s.start()
+}
+function cues(before,next){
+ if(before.id!==next.id)return
+ if(next.phase==='end'&&before.phase!=='end')fx('finish')
+ if(next.g==='run'&&next.events.length>before.events.length)fx('shot')
+ if(next.phase!=='play')return
+ next.teams.forEach((r,i)=>{let b=before.teams[i];if(!b||(!host&&me()?.t!==i))return
+ if(r.fail>b.fail)fx('hit')
+ else if(r.done>b.done||r.stage>b.stage)fx('finish')
+ else if(r.moves>b.moves)fx(next.g==='pipe'?'pipe':'step')
+ else if(String(r.l)!==String(b.l))fx('tap')})
+ if(next.g==='ice'&&!host){let a=before.ps.find(v=>v.id===pid),b=next.ps.find(v=>v.id===pid)
+ if(a&&b){if(b.hit>a.hit)fx('hit');else if(b.boost>a.boost||b.air>a.air)fx('ice')}}
+}
+let soundState
+function hostFx(){if(!host)return
+ let p=leaders()[0]
+ if(S.g==='ice'&&p){if(p.hit>1.04)fx('hit');if(p.air>.98||p.boost>2.46)fx('ice')}
+ let live={id:S.id,phase:S.phase,g:S.g,events:{length:S.events.length},teams:S.teams.map(r=>({moves:r.moves,done:r.done,fail:r.fail,stage:r.stage,l:r.l}))}
+ if(soundState)cues(soundState,live);soundState=live
+}
+const sentence='무궁화 꽃이 피었습니다'
+function chant(t){
+ if(t<S.start)return ''
+ let i=S.plan.findIndex(v=>t<v[0]);if(i<0)return ''
+ let k=S.plan[i][1],end=S.plan[i][0],begin=i?S.plan[i-1][0]+570:S.start
+ if(k!==0||t<begin)return k===1?sentence:''
+ let key=S.id+'-'+i
+ if(key!==lastWord){
+ lastWord=key
+ if(host&&typeof speechSynthesis!=='undefined'&&end-t>650){
+ try{speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(sentence);u.lang='ko-KR';u.rate=clamp(2740/(end-begin),.64,1.56);u.pitch=1.21
+ let voice=speechSynthesis.getVoices().find(v=>/^ko/.test(v.lang));if(voice)u.voice=voice
+ speechSynthesis.speak(u)}catch{}}
+ }
+ return sentence.slice(0,Math.min(sentence.length,1+Math.floor((t-begin)/(end-begin)*sentence.length)))
+}
+function sensor(){return '<div id="setup">'+btn(motion?'기준 자세 다시 잡기':S.g==='ice'?'가로 화면 · 기울기 시작':'기울기 센서 켜기','sensor','full cta')+'<small id="sense">휴대폰을 편하게 들고 기준 자세를 설정하세요.</small></div>'}
+function land(){
+ if(typeof window==='undefined')return
+ try{let a=screen.orientation;if(!a?.lock)return
+ let lock=()=>a.lock('landscape').catch(()=>{})
+ if(document.fullscreenElement)lock()
+ else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().then(lock,lock)
+ else lock()}catch{}
+}
+function resetCal(){neutral=null;cal=[];calTime=0;steer=0;tiltHeld=0}
+async function permission(el){
+ unlock()
+ try{
+ let api=window.DeviceOrientationEvent||window.DeviceMotionEvent
+ if(!isSecureContext||!api)throw Error()
+ let req=api.requestPermission?api.requestPermission():'granted'
+ if(S.g==='ice')land()
+ if(await req!=='granted')throw Error()
+ motion=true;resetCal();got=0;el.textContent='기준 자세 다시 잡기'
+ }catch{if($('sense'))$('sense').textContent='센서 권한이 필요합니다. Chrome 또는 Safari에서 동작 센서를 허용하세요.'}
+}
+function sample(x,y,z){
+ if(!motion||host||!solo(S.g)||!Number.isFinite(x+y+z))return
+ let a=typeof screen!=='undefined'?(screen.orientation?.angle??window.orientation??0):0
+ if(S.g==='ice'&&innerHeight>innerWidth)a=90
+ a=(a+360)%360
+ if(a!==lastAngle){lastAngle=a;resetCal()}
+ let angle=a*Math.PI/180,xx=x*Math.cos(angle)-y*Math.sin(angle),yy=y*Math.cos(angle)+x*Math.sin(angle)
+ let value=S.g==='ice'?Math.atan2(xx,Math.hypot(yy,z)):Math.atan2(yy,z)
+ let degrees=value*180/Math.PI
+ got=now();axis=xx;raw=degrees
+ if(neutral==null){
+ if(!calTime){calTime=got;cal=[]}
+ cal.push(degrees)
+ if(got-calTime>460&&cal.length>=4){neutral=cal.sort((a,b)=>a-b)[cal.length>>1];cal=[]}
+ return}
+ let delta=((degrees-neutral+540)%360)-180
+ if(S.g==='ice'){let v=Math.sign(delta)*clamp((Math.abs(delta)-2.5)/21,0,1);steer+=.38*(v-steer)}
+ else{meters=delta;steer=clamp((-delta-6)/10,0,1)
+ let dist=Math.max(Math.abs(delta),Math.abs(Math.asin(clamp(xx,-1,1))*57.3))
+ if(dist>8){if(!tiltHeld)tiltHeld=got}else tiltHeld=0}
+}
+let orientAt=0
+addEventListener('deviceorientation',e=>{
+ if(e.beta==null||e.gamma==null)return
+ orientAt=now();let b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180
+ sample(Math.sin(g)*Math.cos(b),Math.sin(b),Math.cos(g)*Math.cos(b))
+})
+addEventListener('devicemotion',e=>{
+ if(now()-orientAt<500)return
+ let v=e.accelerationIncludingGravity;if(v?.x==null)return
+ let n=Math.hypot(v.x,v.y,v.z);if(n<7||n>13)return
+ let m=v.z<0?-1:1;sample(-v.x*m/n,-v.y*m/n,v.z*m/n)
+})
+function sensorFrame(t,p){
+ if(host||!solo(S.g)||!p||!active(p))return
+ let ok=motion&&neutral!=null&&now()-got<1400
+ if($('sense'))$('sense').textContent=!motion?'센서 권한을 허용하세요':now()-got>1400?'센서 신호 대기 중 · 권한을 확인하세요':!ok?'기준 설정 중 · 잠시 그대로 유지하세요':S.g==='run'?(steer>.1?'달리기':'중립'):'좌우 기울기 '+Math.round(steer*100)+'%'
+ if(S.phase==='ready'||S.phase==='play'){
+let key=S.id+'-'+ok
+if(key!==reportKey||now()-sensorReport>3000){up({a:'sensor',v:ok});sensorReport=now();reportKey=key}}
+if($('setup')&&S.phase==='play')$('setup').hidden=ok
+ if(!ok||S.phase!=='play'||t<S.start)return
+ if(S.g==='ice'){
+ if(now()-lastInput>(Math.abs(steer-p.v)<.025?275:65)){up({a:'tilt',v:steer,when:t});lastInput=now()}
+ }else{
+ let phase=signal(t),go=phase===0&&steer>.16
+ if((go||(phase===2&&tiltHeld&&now()-tiltHeld>100))&&now()-lastInput>=145){
+ up({a:'lean',v:phase===2?1:steer,when:t});lastInput=now()}
+ }}
+function visual(p,t){
+ if(!mobileView||mobileView.id!==S.id)mobileView={id:S.id,x:p.x,d:p.d,vx:0,t}
+ let a=mobileView,dt=clamp((t-a.t)/1000,0,.06),lat=clamp((t-S.time)/1000,0,.22);a.t=t
+ a.vx+=(steer*255-a.vx)*(1-Math.exp(-dt*8))
+ a.x=clamp(a.x+dt*a.vx,48,312)
+ a.x+=(clamp(p.x+lat*p.vx,48,312)-a.x)*(1-Math.exp(-dt*4.2))
+ a.d+=dt*p.speed
+ let target=p.d+lat*p.speed
+ a.d+=Math.abs(target-a.d)>16?target-a.d:(target-a.d)*(1-Math.exp(-dt*8))
+ return {...p,d:a.d,x:a.x,v:steer,air:Math.max(0,p.air-lat),predicted:true}
+}
+function animate(){if(typeof requestAnimationFrame==='undefined')return
+ let prev=0
+ function loop(ms){requestAnimationFrame(loop)
+ let fast=S.phase==='play'&&solo(S.g)
+ if(ms-prev<(fast?(host?22:12):S.phase==='ready'?35:70))return
+ prev=ms;frame()}
+ requestAnimationFrame(loop)}
+
 function frame(){
+if($('nethelp'))$('nethelp').style.display=online?'none':'block' 
 let t=tm(),p=me(),g=S.g
 if(!host&&nick&&last&&now()-last>6500)$('status').textContent='진행자 응답 대기 중'
 else if(online)$('status').textContent=bi===3?'연습 모드':'● 연결됨'
+if($('devices')){let a=S.ps.filter(v=>!v.ready);$('devices').textContent='센서 준비 '+(S.ps.length-a.length)+' / '+S.ps.length+(a.length?'　대기 중 · '+a.map(v=>v.n).join(', '):'　전원 준비 완료')}
 if($('count'))$('count').textContent=S.ps.length+' / '+S.cap+'명 입장'
-if($('meter'))$('meter').textContent=motion?(g==='ice'?'기울기　'+Math.round(steer*100)+'%':'흔들기　'+Math.round(meters)):'터치 모드'
-if($('sense')&&motion&&now()-got<800)$('sense').textContent='센서 입력 중 · 세로 화면으로 사용하세요.'
+sensorFrame(t,p)
+if($('meter'))$('meter').textContent=motion?(g==='ice'?'기울기　'+Math.round(steer*100)+'%':'전진　'+Math.round(steer*100)+'%'):'기울기 전용'
+
 if(Park&&g==='run'&&S.phase==='ready'&&$('intro')){ctx('intro');Park.paint('run',null,{preview:'demo'})}
 if(S.phase!=='play'||!$('timer')||(!host&&!p))return
+if(t>=S.start&&roundSound!==S.id){roundSound=S.id;fx('start')}
 let wait=t<S.start,count=Math.ceil((S.start-t)/1000)
 $('timer').textContent=wait?'준비 '+count:mmss((S.end-t)/1000)
+if(!host&&p.bench)return
 if(solo(g)){
 let list=leaders(),phase=signal(t)
 if(host){
-$('hud').textContent=wait?'출발까지 '+count+'초':(g==='ice'?'선두 추적': ['달리세요','곧 정지','정지!','대기'][phase])+'　·　경기 중 '+list.length+'명'
+$('hud').textContent=wait?'출발까지 '+count+'초':(g==='ice'?'선두 추적': '운동장')+'　·　경기 중 '+list.length+'명'
 $('info').innerHTML=podium()+(S.events.length?'　탈락　'+S.events.slice(0,5).map(esc).join(' · '):'')
-if(g==='ice'&&$('showice')){if(!list.length)return;let a=list[0];ctx('showice');Park.paint('ice',a);$('hud').textContent='선두 카메라　·　'+a.n+'　'+Math.floor(a.d/12)+'%';$('info').innerHTML+=list.slice(0,3).map((p,i)=>'<span class="tag">'+(S.wins.length+i+1)+'위　'+esc(p.n)+'</span>').join('');return}
+if(g==='ice'&&$('showice')){if(!list.length)return;let a=list[0];ctx('showice');if(Park)Park.paint('ice',a,{wide:true});else fallbackPack();$('hud').textContent='선두 카메라　·　'+a.n+'　'+Math.floor(a.d/12)+'%';$('info').innerHTML+=list.slice(0,3).map((p,i)=>'<span class="tag">'+(S.wins.length+i+1)+'위　'+esc(p.n)+'</span>').join('');return}
 if(g==='run'&&Park){ctx('stadium');Park.paint('run',list[0],{wide:true});$('info').innerHTML+=list.slice(0,3).map((v,i)=>'<span class="tag">'+(i+1+S.wins.length)+'위　'+esc(v.n)+'　'+v.d+'%</span>').join('');return}
 for(let i=0;i<3;i++){let a=list[i];$('name'+i).textContent=a?(i+S.wins.length+1)+'위　'+a.n+'　'+Math.floor(a.d/goal()*100)+'%':''
 $('race'+i).style.visibility=a?'visible':'hidden';if(a){ctx('race'+i);Park?Park.paint(g,a):g==='ice'?ice(a):field(a,phase)}}
 }else{
-if(!wait&&g==='ice'&&active(p)&&now()-lastInput>(steer===p.v?420:100)){up({a:'tilt',v:steer});lastInput=now()}
+
 $('hud').textContent=wait?'출발까지 '+count+'초':p.out?'탈락 · 경기 종료 대기':p.rank?p.rank+'위 완주!':(list.indexOf(p)+1+S.wins.length)+'위　'+Math.min(100,Math.floor(p.d/goal()*100))+'%'
-ctx('race');Park?Park.paint(g,p):g==='ice'?ice(p):field(p,phase)
+ctx('race');let item=g==='ice'?visual(p,t):p
+if(Park)Park.paint(g,item);else if(g==='ice'){c.save();c.scale(832/360,468/540);ice(item);c.restore()}else field(p,phase)
 if(wait||p.rank){box(0,0,c.canvas.width,c.canvas.height,'#0c163c77');txt(wait?count:p.rank+'위',c.canvas.width/2,c.canvas.height/2,89)}
 $('progress').style.width=Math.min(100,p.d/goal()*100)+'%'
 $('info').innerHTML=podium()
 }
 }else for(let i of host?[0,1]:[p.t]){
 let r=S.teams[i],stats=$('stats'+i);if(!stats)continue
-if(Park){if(g==='drive'&&$('street'+i)){let e=$('street'+i),key=[r.x,r.y,r.l,r.dir].join();if(e.dataset.key!==key){e.dataset.key=key;e.dataset.until=now()+630}
+if(Park){if(g==='drive'&&$('street'+i)){let e=$('street'+i),key=[r.x,r.y,r.l,r.dir,r.cargo,r.fail].join();if(e.dataset.key!==key){e.dataset.key=key;e.dataset.until=now()+630}
 if(now()<+e.dataset.until){ctx(e.id);Park.paint('drive',r,{preview:'street'})}}
 let el=$('board'+i),items=G.order[i?'B':'A'].items
 let order=host?(r.done?orderInfo(i).ans:r.stage?items.slice().reverse():items):draft.concat(items.filter(x=>!draft.includes(x)))
-let key=g==='order'?order.join():g==='pipe'?r.rot.join():[r.x,r.y,r.l,r.dir].join()
+let key=g==='order'?order.join():g==='pipe'?r.rot.join():[r.x,r.y,r.l,r.dir,r.cargo,r.fail].join()
 if(el.dataset.draw!==key){ctx(el.id);Park.paint(g,g==='order'?order:r,{owner:host?null:p.i});el.dataset.draw=key}}
 if(g!=='order'){if(!Park){ctx('board'+i);if(g==='drive')city(r);else plumbing(r,host?null:p.i)}}
 else if(!host)$('draft').textContent=Array.from({length:5},(_,j)=>draft[j]||'＿').join(' → ')
-stats.innerHTML=r.done?'<b>완료! +'+r.done+'점 · '+esc(r.by)+'</b>':g==='drive'?(r.until>t?'<strong class="warning">신호 위반! 출발점 복귀</strong> ':'')+'화물 '+r.cargo+'/2 · '+(r.cargo===2?'깃발로!':(r.cargo?'②':'①')+'로!')+'　초록불 '+r.l.map(k=>k+1).join(' · ')+'　/　위반 '+r.fail+'회':g==='order'?'주문 '+(r.stage+1)+'/2　·　오답 '+r.fail+'회 '+(t<r.until?' · 재도전까지 '+Math.ceil((r.until-t)/1000)+'초':''):'★ '+cellName(r.valve%7,Math.floor(r.valve/7))+' 급수소 '+(pipeWater(r).wet[r.valve]?'연결 완료':'대기')+' · '+r.moves+'회 회전'
+stats.innerHTML=r.done?'<b>완료! +'+r.done+'점 · '+esc(r.by)+'</b>':g==='drive'?(r.until>t?'<strong class="warning">'+r.reason+'! 출발점 복귀</strong> ':'')+'화물 '+r.cargo+'/2 · '+(r.cargo===2?'깃발로!':(r.cargo?'②':'①')+'로!')+'　초록불 '+r.l.map(k=>k+1).join(' · ')+'　/　위반 '+r.fail+'회':g==='order'?'주문 '+(r.stage+1)+'/2　·　오답 '+r.fail+'회 '+(t<r.until?' · 재도전까지 '+Math.ceil((r.until-t)/1000)+'초':''):'★ '+cellName(r.valve%7,Math.floor(r.valve/7))+' 급수소 '+(pipeWater(r).wet[r.valve]?'연결 완료':'대기')+' · '+r.moves+'회 회전'
 }}
 function connect(){online=false;$('room').textContent=room
 net=Net(bi,room,handle,(ok,msg)=>{online=ok;$('status').textContent=ok?'연결됨':msg||'연결 중';if(ok){if(host)publish();else if(nick)join()}})
 if(host){net.sub('up');setInterval(tick,33)}
 else{for(let v of ['st','deny/'+pid,'sync/'+pid])net.sub(v);setInterval(()=>{if(nick)join()},4200)}
-setInterval(frame,40)}
+animate()}
 function join(){up({a:'join',sent:now()})}
 app.onclick=e=>{
-let el=e.target.closest('button');if(!el)return;let a=el.dataset.a
+let el=e.target.closest('button');if(!el)return;let a=el.dataset.a;unlock();fx(a?.startsWith('item')?'box':'tap')
 if(a==='open'){let n=clamp(Math.round(+$('cap').value)||12,2,20);location.href='?host&b='+$('broker').value+'&n='+n;return}
-if(a==='enter'){nick=$('nick').value.trim().slice(0,10);if(!nick)return $('nick').focus();store.set('ppnick',nick);try{sound=new AudioContext();sound.resume()}catch{}app.innerHTML='<div id="wait" class="box">진행자 연결 중…</div>';join();return}
+if(a==='enter'){nick=$('nick').value.trim().slice(0,10);if(!nick)return $('nick').focus();store.set('ppnick',nick);app.innerHTML='<div id="wait" class="box">진행자 연결 중…</div>';join();return}
 if(a==='sensor')return permission(el)
-if(!host){if(S.phase!=='play'||tm()<S.start)return
-if(a==='tap')return shake()
+if(!host){if(S.phase!=='play'||tm()<S.start||me()?.bench)return
+
 if(a.startsWith('move'))up({a:'move',v:+a.slice(4)})
 if(a.startsWith('item')){let v=G.order[me().t?'B':'A'].items[+a.slice(4)];if(!draft.includes(v))draft.push(v)}
 if(a==='undo')draft.pop()
@@ -856,7 +1044,11 @@ if(q.has('demo')&&(a==='back'||a.startsWith('game'))){if(a==='back')location.hre
 if(a==='back'){if(S.phase==='play'){if(confirm('지금 경기를 종료할까요?'))finish();return}
 S.phase='lobby';S.g='';S.teams=[];S.ps.forEach(p=>{p.out=false;p.rank=0});transition();return}
 if(a.startsWith('game'))return prepare(a.slice(4))
-if(a==='start')return start()
+if(a.startsWith('slot')&&S.phase==='ready'){
+let b=S.ps.find(v=>v.id===a.slice(4)),a0=S.ps.find(v=>v.id===chosen)
+if(!a0||a0.t!==b.t){chosen=b.id;$('choose').textContent=b.n+' 님과 교체할 같은 팀 선수를 누르세요.';return}
+;[b.i,a0.i]=[a0.i,b.i];[b.bench,a0.bench]=[a0.bench,b.bench];chosen='';transition();return}
+if(a==='start'){let a=S.ps.filter(p=>!p.ready);if(solo(S.g)&&a.length&&!confirm('센서 준비 전인 참가자가 '+a.length+'명입니다. 지금 시작할까요?'))return;return start()}
 if(a==='plus'||a==='minus')S.cap=clamp(S.cap+(a==='plus'?1:-1),Math.max(2,S.ps.length),20)
 if(a.startsWith('swap')){let p=S.ps.find(p=>p.id===a.slice(4));if(p&&team(1-p.t).length<10)p.t=1-p.t;else return alert('한 팀은 최대 10명입니다.')}
 if(a==='bots'){if(S.ps.some(p=>p.bot))S.ps=S.ps.filter(p=>!p.bot)
@@ -868,10 +1060,10 @@ let g=q.get('demo');$('room').innerHTML='<a href="./">게임 시작 ↗</a>';$('
 let box=document.createElement('nav');box.className='row';box.style.marginBottom='12px'
 box.innerHTML=menu.map(x=>'<a class="tag" style="text-decoration:none;color:'+(x===g?'#caff75':'white')+'" href="?demo='+x+'">'+G[x].t+'</a>').join('')
 app.before(box)
-S.cap=6;S.ps=Array.from({length:6},(_,i)=>({id:'bot'+i,n:['라임','코코','체리','민트','모카','루비'][i],bot:true,t:i%2}))
+S.cap=g==='drive'?10:g==='ice'?20:6;S.ps=Array.from({length:S.cap},(_,i)=>({id:'bot'+i,n:['라임','코코','체리','민트','모카','루비'][i]||'선수 '+(i+1),bot:true,t:i%2}))
 prepare(g);start();S.start=now();last=S.start
 if(g==='run')S.plan.forEach(x=>x[0]-=3500)
-setInterval(tick,33);setInterval(frame,40)
+setInterval(tick,33);animate()
 }else if(!host){app.innerHTML='<div class="box narrow">'+cv('welcome',680,280)+'<br><h2>선수 입장</h2><label>닉네임<input maxlength="10" id="nick" placeholder="이름 또는 별명"></label>'+btn('참가하기','enter','full cta')+'<small>공개 통신 서버를 사용합니다. 개인 정보 대신 별명을 사용하세요.</small></div>';$('nick').value=store.get('ppnick','');cover('welcome','ice');connect()}
 else if(q.has('host')){render();connect()}
 else{app.innerHTML='<div class="box narrow">'+cv('hero',680,280)+'<br><b>3D ARCADE　/　5 GAMES</b><h1>플레이 파크</h1><p>화면 하나, 휴대폰 최대 20대.<br>두 팀의 협동전과 전원 참가 레이스를 시작하세요.</p><label>참가 정원 · 진행자 제외<input type="number" id="cap" value="12" min="2" max="20"></label><label>연결 서버<select id="broker">'+BROKERS.map((b,i)=>'<option value="'+i+'">'+b.n+'</option>').join('')+'</select></label>'+btn('진행자 대기실 열기　→','open','full cta')+'<a style="display:block;text-align:center;padding:8px" href="?demo=ice">5종 경기 자동 시연　↗</a>'+'<small>'+(location.protocol==='file:'?'휴대폰 접속은 GitHub Pages 주소에서 시작하세요.':'참가자는 다음 화면의 QR을 스캔하세요.')+'</small></div>';cover('hero','ice');if(location.protocol==='file:')$('broker').value=3}
